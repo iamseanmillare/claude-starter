@@ -107,6 +107,7 @@ also start one by typing `/memory-review`.
 
 - **Your Claude plan, a little.** On a message where some notes look like they fit, Rinnegan makes
   one quick call to Claude's smallest model (Haiku) to keep only the notes about the same problem.
+  It goes through the Claude command-line tool, which the installer sets up and tests for you.
   The same happens when a failed command matches a saved fix. To turn this off, add
   `"RINNEGAN_HAIKU_CHECK": "0"` under `"env"` in `~/.claude/settings.json`; recall then decides
   by closeness alone and shows more off-topic notes.

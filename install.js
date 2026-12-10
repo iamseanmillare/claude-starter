@@ -26,7 +26,7 @@ const HERE = __dirname;
 function stop(msg) { console.error('\nSTOPPED: ' + msg + '\nNothing after this step was changed.'); process.exit(1); }
 function run(cmd, a, o = {}) { return cp.execFileSync(cmd, a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...o }).trim(); }
 function has(cmd, a) { try { return run(cmd, a); } catch (e) { return null; } }
-function step(n, msg) { console.log(`[${n}/8] ${msg}`); }
+function step(n, msg) { console.log(`[${n}/9] ${msg}`); }
 
 if (!REPO) stop('usage: node install.js --repo <your repo URL> [--upstream <starter repo URL>] [--skip-npm]');
 
@@ -79,6 +79,12 @@ fs.mkdirSync(path.join(DIR, 'rinnegan', 'digests'), { recursive: true });
 fs.mkdirSync(path.join(DIR, 'rinnegan', 'open-items'), { recursive: true });
 const projects = path.join(DIR, 'rinnegan', 'projects.json');
 if (!fs.existsSync(projects)) fs.copyFileSync(path.join(DIR, 'templates', 'rinnegan', 'projects.json'), projects);
+// The error-cache rules live in cache/ (never in git), so they start from the shipped set.
+const rules = path.join(DIR, 'cache', 'hooks', 'error-cache', 'cache.json');
+if (!fs.existsSync(rules)) {
+  fs.mkdirSync(path.dirname(rules), { recursive: true });
+  fs.copyFileSync(path.join(DIR, 'templates', 'error-cache', 'cache.json'), rules);
+}
 
 step(6, 'Pointing git at the commit checks');
 const hooksPath = '~/.claude/git-hooks';
@@ -96,7 +102,28 @@ else {
   }
 }
 
-step(8, 'Creating ~/projects/clients/');
+// The memory's Haiku check (rinnegan/reactive.js, hooks/solution-recall.js) runs the claude
+// command-line tool: on Windows the npm install's claude.exe, elsewhere `claude` on PATH. Claude
+// Desktop puts neither there, and without one the check quietly falls back, so install it and test
+// one call. A failed test is reported, not fatal.
+step(8, 'Setting up Claude for the memory check');
+if (SKIP_NPM) console.log('      skipped (--skip-npm)');
+else {
+  const win = process.platform === 'win32';
+  const exe = win ? path.join(process.env.APPDATA || '', 'npm', 'node_modules', '@anthropic-ai', 'claude-code', 'bin', 'claude.exe') : 'claude';
+  const found = win ? fs.existsSync(exe) : has('claude', ['--version']) !== null;
+  if (!found) {
+    console.log('      installing the Claude command-line tool (npm install -g @anthropic-ai/claude-code)');
+    try { cp.execFileSync(win ? 'npm.cmd' : 'npm', ['install', '-g', '--no-fund', '--no-audit', '@anthropic-ai/claude-code'], { stdio: 'inherit', shell: win }); }
+    catch (e) { console.log('      could not install it, so the memory check falls back. Later run: npm install -g @anthropic-ai/claude-code'); }
+  }
+  let reply = null;
+  try { reply = run(exe, ['-p', '--safe-mode', '--no-session-persistence', '--tools', '', '--model', 'haiku', 'Reply with the single word OK'], { timeout: 90000 }); } catch (e) {}
+  if (reply && /ok/i.test(reply)) console.log('      Haiku answered: the memory check works');
+  else console.log('      Haiku did not answer. Open Git Bash, run "claude" once and sign in; the memory check works after that.');
+}
+
+step(9, 'Creating ~/projects/clients/');
 const clients = path.join(HOME, 'projects', 'clients');
 fs.mkdirSync(clients, { recursive: true });
 const md = path.join(clients, 'CLAUDE.md');

@@ -4,10 +4,36 @@ A ready-made setup for Claude Desktop's **Code** tab. It gives Claude:
 
 - **A memory of its own (Rinnegan).** At the end of a session you type `/digest`. Claude saves what happened, what was decided and what is still open. The next session starts with that note, and Claude recalls past fixes and lessons when they matter. See [How Claude remembers](#how-claude-remembers-rinnegan) below.
 - **A client workflow.** One folder per client with their profile, a to-do list (`status.md`), confirmed decisions and a log of every email, chat and meeting. Two helpers come with it: one checks a task against what the client already agreed, the other drafts replies in your voice.
-- **Safety guards.** These block risky commands (deleting folders, leaking passwords) before they run.
+- **Safety guards.** These block risky commands (deleting folders, leaking passwords, sending data to strange websites) before they run.
 - **A Console panel** beside the chat that shows your open tasks, what Claude is running and your files.
 
 You don't need to know how to code. Claude does the setup; you click through a few installers first.
+
+---
+
+## Contents
+
+1. [Before you start](#before-you-start)
+2. [How Claude remembers (Rinnegan)](#how-claude-remembers-rinnegan)
+3. [Install](#install-about-15-minutes): three installers, your own copy, Claude does the rest
+4. [Check everything works](#part-4-check-everything-works-about-10-minutes) before real work
+5. [Everyday use](#everyday-use): a normal session, your first week, all the commands
+6. [Where your files live](#where-your-files-live) and what stays private
+7. [Saving changes to your setup](#saving-changes-to-your-setup)
+8. [Updates](#updates)
+9. [If something goes wrong](#if-something-goes-wrong)
+10. [Starting over](#starting-over)
+
+---
+
+## Before you start
+
+You need:
+
+- **A Windows computer.** These steps are written for Windows.
+- **A Claude plan that includes Claude Code** (Pro or Max), so the **Code** tab works in Claude Desktop.
+- **A free GitHub account** (https://github.com). Your own private copy of this setup lives there.
+- **About 30 minutes and an internet connection.** The first run downloads a few things.
 
 ---
 
@@ -51,7 +77,7 @@ Restart your computer once all three are installed.
 3. Name it `claude-setup`, choose **Private**, and click **Create repository**.
 4. Copy the address of your new repo from the browser bar, for example `https://github.com/your-name/claude-setup`.
 
-Your copy is yours. It never changes unless you decide to take an update (see below).
+Your copy is yours. It never changes unless you decide to take an update (see [Updates](#updates)).
 
 ### Part 3: let Claude do the rest
 
@@ -71,17 +97,115 @@ Set up my Claude workspace from my GitHub repo: PASTE-YOUR-REPO-ADDRESS-HERE
 Ask me before doing anything not in INSTALL.md.
 ```
 
-Claude may ask you to approve some commands. Read what each one does, then approve it. When it's finished, **close the session and open a new one** so everything loads.
+Claude may ask you to approve some commands. Read what each one does, then approve it. If GitHub asks you to sign in, a browser window opens: sign in there.
+
+What the installer does, so nothing surprises you:
+
+| Step | What happens |
+|---|---|
+| Checks | Node, Git and Git Bash are installed |
+| Backup | Moves any file it would replace into `~/.claude/starter-backup-<date>/` |
+| Your copy | Puts your GitHub copy into `~/.claude`, the folder Claude reads its setup from |
+| Memory | Creates your empty memory files and the safety rules |
+| Commit checks | Points Git at the checks that run before each save to GitHub |
+| Search | Downloads the search packages (takes a few minutes) |
+| Claude tool | Installs the Claude command-line tool if it is missing and sends one test message. The memory uses it to choose which notes fit. If the test fails, it tells you how to sign in. |
+| Clients | Creates `~/projects/clients/`, where your client folders go |
+
+When it's finished, **close the session and open a new one** so everything loads.
+
+### Part 4: check everything works (about 10 minutes)
+
+Before real work, let Claude test every feature. It takes two sessions, because the last test is
+whether Claude remembers the first one.
+
+**Prompt 1.** In the new session, paste:
+
+```text
+Run the after-install check. Follow ~/.claude/CHECK.md, part A, step by step. Tell me in one
+plain sentence what each check proves before you run it, fix nothing during the check, and
+show me a results table at the end.
+```
+
+Claude will ask you to look at two things on screen (the Console panel and its To-Do card). At
+the end it runs `/digest` and tells you to close the session.
+
+**Prompt 2.** Open a new session in the same folder and paste:
+
+```text
+Finish the after-install check. Follow ~/.claude/CHECK.md, part B, and give me the final report.
+```
+
+The report ends with **ready for real work**, or a short list of what to fix first. If something
+failed, paste this: *"Fix the first failed check from the setup report, then run that check
+again."* You can run the check again any time something feels off.
 
 ---
 
-## Your first week
+## Everyday use
+
+### A normal working session
+
+1. Open the **Code** tab in the folder you are working on (a client's folder for client work).
+2. Work as usual. Claude shows notes from earlier sessions when they fit.
+3. Finish with **`/digest`**. That's how the next session knows what happened.
+
+### Your first week
 
 - **Add a client.** Say: *"Start a new client folder for Acme Co from the template."* Claude copies `~/.claude/templates/client/` to `~/projects/clients/acme-co/` and fills in `profile.md` with you.
 - **File an email, chat or meeting.** Open a session in that client's folder and paste it: *"File this email."* Claude writes the log, updates decisions and the to-do list, then checks nothing contradicts what was agreed.
 - **Draft a reply.** Say: *"Draft a reply to this."* Claude shows you the draft. Nothing is sent until you say "send".
-- **End every working session with `/digest`.** That's how Claude remembers. Skip it and the next session starts with nothing from this one.
-- **Once a week, type `/memory-review`.** Claude checks its memories are still true and asks you before changing any.
+- **End every working session with `/digest`.** Skip it and the next session starts with nothing from this one.
+- **When Claude says the memory review is due** (about once a week), let it run. You approve every change.
+
+### Commands and prompts
+
+| Type or say | What it does |
+|---|---|
+| `/digest` | Saves this session to memory. Run it at the end of every session that mattered. |
+| `/memory-review` | Checks the memory is still true and asks you before changing anything. `/digest` starts it when it is due. |
+| `/commit-push` | Saves changes to your setup (not your memory) to your GitHub copy. See [Saving changes](#saving-changes-to-your-setup). |
+| *"Add an open item: …"* / *"That's done"* | Adds to or closes your to-do list (shown in the Console's To-Do card) |
+| *"What did we decide about …?"* | Claude searches the memory and answers from it |
+| *"Start a new client folder for … from the template."* | Creates a client folder |
+| *"File this email."* / *"Draft a reply to this."* | Client work, in that client's folder |
+
+### The helpers Claude can call on
+
+You don't call these yourself; Claude uses them when the work needs them.
+
+| Helper | Job |
+|---|---|
+| Client assistant (`client-ea`) | Before a task, checks it against what the client already agreed and flags anything more urgent |
+| Reply writer (`reply-writer`) | Drafts replies in your voice and the client's style. It never sends anything. |
+| Memory checker (`memory-verifier`) | Checks notes against your current files during the memory review |
+| Done checker (`done-checker`) | Tests a finished piece of work against its agreed checklist |
+| QA reviewer (`qa-reviewer`) | Reviews changes to this setup against its specs |
+
+---
+
+## Where your files live
+
+| Folder | What's in it | On GitHub? |
+|---|---|---|
+| `~/.claude/` | This setup: hooks, skills, helpers, settings | Yes, in your private copy |
+| `~/.claude/rinnegan/` (notes, summaries, to-dos) | Your memory | **No**, it stays on this computer |
+| `~/.claude/cache/` | Search indexes, the search model, logs | No |
+| `~/projects/clients/` | Your client folders | No (unless you put one on GitHub yourself) |
+
+`~` means your user folder, for example `C:\Users\your-name`.
+
+**Back up your memory.** Because it never goes to GitHub, it exists only on this computer. To keep it
+when you change computers, copy the `~/.claude/rinnegan/` folder somewhere safe (a USB stick or
+your cloud drive).
+
+---
+
+## Saving changes to your setup
+
+If you or Claude change the setup itself (a skill, a rule, a setting), type `/commit-push` to save
+it to your GitHub copy. The first time, Git may ask for your name and email; Claude will tell you
+how to set them. Your memory is never included.
 
 ---
 
@@ -97,10 +221,37 @@ Check whether the starter repo has updates for my Claude setup. Follow UPDATE.md
 my memory files or my client folders.
 ```
 
-If you'd rather keep your setup as it is, just don't run it.
+Updates never touch your memory or your client folders. If you'd rather keep your setup as it is,
+just don't run it. After taking an update, open a new session so it loads.
 
 ---
 
 ## If something goes wrong
 
-Paste the error into the Code tab and say: *"This came up, what does it mean and how do I fix it?"* The installer's backup (`~/.claude/starter-backup-<date>`) holds everything it moved, so nothing you had is lost.
+First, paste the error into the Code tab and say: *"This came up, what does it mean and how do I fix it?"*
+
+| What you see | Try this |
+|---|---|
+| No Console panel, or Claude doesn't mention earlier sessions | Close the session and open a new one: the setup loads when a session starts |
+| The check says "Haiku did not answer" | Open Git Bash, type `claude`, sign in with the same Claude account, then type `/exit` |
+| "Cannot find module" from a memory command | Paste: *"Run npm install in ~/.claude/rinnegan."* |
+| The first search is slow | Normal: the search model downloads once, then works offline |
+| A command is "BLOCKED" | A safety guard stopped it. Ask Claude why, and for a safer way to do the same thing. |
+| `/commit-push` stops at the account check | It uses the GitHub command-line tool (`gh`). Paste: *"Install the GitHub CLI and sign me in."* |
+| Something still seems broken | Run the [after-install check](#part-4-check-everything-works-about-10-minutes) again: its report names what failed |
+
+The installer's backup (`~/.claude/starter-backup-<date>`) holds everything it moved, so nothing you had is lost.
+
+---
+
+## Starting over
+
+To go back to how Claude was before:
+
+1. Copy your memory (`~/.claude/rinnegan/`) somewhere safe if you want to keep it.
+2. Paste: *"Restore my .claude folder from the starter backup and remove the starter's files. Show me each step before you do it."*
+3. Open a new session.
+
+---
+
+This starter is MIT licensed: see [LICENSE](LICENSE).

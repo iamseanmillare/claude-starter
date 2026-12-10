@@ -39,9 +39,14 @@ without `--upstream`; updates can be linked later.
 node ~/claude-starter-tmp/install.js --repo <their repo URL> --upstream <upstream address>
 ```
 
-It prints eight numbered steps and stops at the first problem with a plain-words reason. Read
+It prints nine numbered steps and stops at the first problem with a plain-words reason. Read
 that reason to the user and fix only that. Step 7 downloads the search packages and takes a few
 minutes.
+
+Step 8 installs the Claude command-line tool (`npm install -g @anthropic-ai/claude-code`) when it
+is missing and sends Haiku one test message. The memory uses it to pick which notes fit a message.
+If it prints "Haiku did not answer", tell the user to open Git Bash, type `claude`, sign in with
+the same Claude account, then type `/exit`. Nothing else is needed; the install still worked.
 
 ## 5. Clean up and check
 
@@ -60,4 +65,6 @@ node ~/.claude/rinnegan/lookup.js test
 - The install worked, and where the backup folder is (step 3 of the installer printed it).
 - Close this session and open a new one so the hooks and the Console panel load. The first new
   session takes longer while the search model downloads.
-- Their first step: "Start a new client folder for <client> from the template."
+- Their first step in the new session: the README's Part 4 prompt 1, which checks every
+  feature works before real work. After its report says ready: "Start a new client folder for
+  <client> from the template."

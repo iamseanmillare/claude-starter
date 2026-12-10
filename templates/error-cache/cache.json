@@ -1,0 +1,97 @@
+{
+  "no-python": {
+    "match": "(^|[;&|(]\\s*)(python3?)(\\.exe)?\\s",
+    "error": "python / python3 used for a one-off script or text transform",
+    "fix": "Use node instead (node <file>, or node -e for a one-liner). Python 3 is installed, but every script in this setup is Node, so Node is the one toolchain to keep using.",
+    "tags": [
+      "python",
+      "node",
+      "wrong-tool",
+      "preference"
+    ]
+  },
+  "pipe-then-and-echo": {
+    "match": "(?<!\\|)\\|(?!\\|)[^|;\\n]*(&&\\s*echo|;\\s*echo[^;\\n]*\\$\\?)",
+    "error": "A pipeline reports its LAST command exit status, so neither && nor $? after a pipe tests the command you meant to check",
+    "fix": "Measured 2026-08-25: `npx eslint . | tail -10 && echo \"LINT CLEAN\"` printed LINT CLEAN while eslint exited 1. Three forms work: `; echo \"exit: ${PIPESTATUS[0]}\"`, `set -o pipefail` before the pipeline, or drop the pipe. $? after a pipeline is NOT a fix — it reads the same last command && does. The gap after the pipe stops at a newline or a \";\", so only the statement right after the pipeline is checked, and \"||\" is not read as a pipe.",
+    "tags": [
+      "bash",
+      "pipe",
+      "exit-code",
+      "silent-failure",
+      "verification",
+      "false-success"
+    ],
+    "shells": [
+      "bash"
+    ],
+    "shells_reason": "`&&` is a parser error in Windows PowerShell 5.1, so this shape can never be a working PowerShell command. Firing here would print a pipeline-exit-code explanation for what is actually a syntax error."
+  },
+  "trailing-echo-unconditional": {
+    "match": ";\\s*echo\\s+[\"']?(done|DONE|Done|ok|OK|passed|success)[\"']?\\s*$",
+    "error": "The echo becomes the last command in the list, so the shell reports ITS status (0) and the real failure is hidden",
+    "fix": "The Bash tool then records success, PostToolUseFailure never fires, and solution-recall.js never gets to surface an already-known fix. Use && so the status line only prints on success, or print the real code: `; echo \"exit: $?\"` (`${PIPESTATUS[0]}` if piped).",
+    "tags": [
+      "bash",
+      "exit-code",
+      "verification",
+      "silent-failure"
+    ]
+  },
+  "grep-r-no-exclude": {
+    "match": "\\bgrep\\s+-[a-zA-Z]*r[a-zA-Z]*\\s(?![\\s\\S]*--exclude-dir)",
+    "error": "Bash grep -r walks node_modules; a grep -rn over a Next.js app dir hit the 120s Bash timeout and had to be re-run",
+    "fix": "Use `git grep` inside a repo (it skips untracked and ignored files), or pass --exclude-dir=node_modules --exclude-dir=.next to grep -r. This build has no Grep tool, so the search runs through Bash either way.",
+    "tags": [
+      "grep",
+      "search",
+      "node_modules",
+      "timeout",
+      "wrong-tool"
+    ]
+  },
+  "playwright-via-powershell": {
+    "match": "node\\s+-e\\b[\\s\\S]*(playwright|chromium\\.launch|firefox\\.launch|webkit\\.launch|browser\\.newPage)",
+    "error": "Playwright driven through the PowerShell tool dies on embedded quotes in a multi-line node -e string.",
+    "fix": "Run Playwright through the Bash tool, not PowerShell. PowerShell breaks on the embedded quotes in a multi-line node -e string and dies with \"Unexpected end of input\"; Bash handles single-quoted heredocs cleanly. Require path is C:/Users/<you>/AppData/Roaming/npm/node_modules/@playwright/test/node_modules/playwright-core (not bare \"playwright\" or \"@playwright/test\"). Also never launch it with run_in_background: true - the browser fails silently when detached.",
+    "tags": [
+      "playwright",
+      "powershell",
+      "node",
+      "quoting",
+      "wrong-tool"
+    ],
+    "shells": [
+      "powershell"
+    ],
+    "shells_reason": "Bash is the prescribed route for this work, so the identical command there must run clean. Gating to powershell is what keeps the rule from blocking its own fix."
+  },
+  "backticks-in-double-quoted-node-e": {
+    "match": "node\\s+-e\\s+\"[^\"]*`",
+    "error": "Backticks inside a double-quoted bash string are command substitution. Bash runs each `...` span, the command fails, and the empty string is substituted into the program before node ever sees it - so the file is written with words silently missing and the tool still reports success.",
+    "fix": "Author prose or code through the Write/Edit tool, not a double-quoted node -e. If shell is genuinely required, single-quote the wrapper (node -e '...') or use a quoted heredoc, then re-read the written region to confirm. Treat any \"command not found\" on stderr beside a successful write as a corrupted file until proven otherwise.",
+    "tags": [
+      "node",
+      "bash",
+      "quoting",
+      "write",
+      "silent-corruption"
+    ]
+  },
+  "doubled-backslash-in-node-e": {
+    "match": "node\\s+-e\\s+\"[^\"]*\\\\\\\\",
+    "error": "A doubled backslash inside a double-quoted node -e loses one level before node sees it, because bash turns \\\\ into \\ inside double quotes. Measured on Linux on the char codes of a\\\\nb: a file and a single-quoted node -e both give 97,92,110,98, a double-quoted one gives 97,10,98. The program then does something different and still reports success.",
+    "fix": "Single-quote the program (node -e '...'), or write it to a file with the Write tool and run node <file>. A SINGLE backslash is fine and is not matched by this rule: \\d, \\n, \\. and \\/ all pass through a double-quoted node -e unchanged.",
+    "tags": [
+      "node",
+      "bash",
+      "quoting",
+      "backslash",
+      "silent-corruption"
+    ],
+    "shells": [
+      "bash"
+    ],
+    "shells_reason": "Written against bash double-quote rules. On Windows the Bash tool also lost a level inside single quotes while the PowerShell tool kept it intact; on Linux single quotes keep it, so only the double-quoted form is matched."
+  }
+}
