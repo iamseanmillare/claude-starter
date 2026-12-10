@@ -77,6 +77,8 @@ for (const [file, box] of [['ontology', 'concepts'], ['patterns', 'patterns'], [
 }
 fs.mkdirSync(path.join(DIR, 'rinnegan', 'digests'), { recursive: true });
 fs.mkdirSync(path.join(DIR, 'rinnegan', 'open-items'), { recursive: true });
+const projects = path.join(DIR, 'rinnegan', 'projects.json');
+if (!fs.existsSync(projects)) fs.copyFileSync(path.join(DIR, 'templates', 'rinnegan', 'projects.json'), projects);
 
 step(6, 'Pointing git at the commit checks');
 const hooksPath = '~/.claude/git-hooks';

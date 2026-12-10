@@ -118,7 +118,7 @@ also start one by typing `/memory-review`.
 
 ## Where your memory lives
 
-Everything is in `~/.claude/rinnegan/` and `~/.claude/cache/rinnegan/` on your computer.
+Everything is in `~/.claude/rinnegan/` and `~/.claude/cache/rinnegan/` on your computer, and **none of it goes to GitHub**. Your copy of this setup ignores every memory file from the start, so even a commit of everything you changed leaves them out.
 
 | What | Where | Goes to your GitHub copy? |
 |---|---|---|
@@ -126,10 +126,11 @@ Everything is in `~/.claude/rinnegan/` and `~/.claude/cache/rinnegan/` on your c
 | Session summaries from `/digest` | `rinnegan/digests/` | No |
 | A log of your messages (kept 30 days, used for the memory review) | `cache/rinnegan/journal/` | No |
 | Search indexes and the local model | `cache/rinnegan/` | No |
-| Open items | `rinnegan/open-items/` | **Yes**, when you commit (keep your repo **Private**) |
-| Which folder belongs to which project | `rinnegan/projects.json` | **Yes**, when you commit |
+| Open items (your to-dos) | `rinnegan/open-items/` | No |
+| Build checklists | `rinnegan/done/` | No |
+| Which folder belongs to which project | `rinnegan/projects.json` (the installer writes it) | No |
 
-Updating the starter never touches your notes, digests or open items (see `UPDATE.md`).
+Updating the starter never touches any of these (see `UPDATE.md`). The flip side: they exist only on this computer, so back up your `~/.claude/rinnegan/` folder if you want to keep your memory when you change computers.
 
 ---
 

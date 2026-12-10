@@ -80,3 +80,9 @@ dev-mods/
 
 # install.js backups of the files it replaced
 starter-backup-*/
+
+# Your memory stays on this computer: to-dos, build checklists and your folder-to-project map.
+# install.js writes projects.json from templates/rinnegan/projects.json.
+rinnegan/open-items/
+rinnegan/done/
+rinnegan/projects.json

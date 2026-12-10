@@ -25,7 +25,7 @@ What to expect along the way:
 - **Then it starts to help.** When you ask about something you've worked on before, Claude brings up the note that fits, like a past fix or a decision you made.
 - **`/digest` is the only habit.** Forget it and that session simply isn't remembered. Nothing breaks.
 - **You stay in charge.** About once a week Claude asks to tidy its notes. Nothing is changed or removed without your yes.
-- **It stays private.** The notes live on your computer. Only your to-do list goes to your own private GitHub copy.
+- **It stays private.** Your notes, summaries and to-dos live only on your computer. Your GitHub copy is set to ignore them, so they are never uploaded.
 
 Want the details? Read the [full Rinnegan guide](rinnegan/README.md).
 
