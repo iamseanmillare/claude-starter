@@ -137,6 +137,14 @@ ls ~/projects/clients/CLAUDE.md
 
 PASS when all of them exist. No practice client is created.
 
+### A10b. Claude's built-in memory is off
+
+```bash
+node -e "const s=require(require('os').homedir()+'/.claude/settings.json');console.log('autoMemoryEnabled', s.autoMemoryEnabled, 'autoDreamEnabled', s.autoDreamEnabled)"
+```
+
+PASS when both print `false`: Claude Code's own memory is off, so only this setup's memory loads.
+
 ### A11. Skills
 
 ```bash

@@ -4,10 +4,14 @@ A ready-made setup for Claude Desktop's **Code** tab. It gives Claude:
 
 - **A memory of its own (Rinnegan).** At the end of a session you type `/digest`. Claude saves what happened, what was decided and what is still open. The next session starts with that note, and Claude recalls past fixes and lessons when they matter. See [How Claude remembers](#how-claude-remembers-rinnegan) below.
 - **A client workflow.** One folder per client with their profile, a to-do list (`status.md`), confirmed decisions and a log of every email, chat and meeting. Two helpers come with it: one checks a task against what the client already agreed, the other drafts replies in your voice.
-- **Safety guards.** These block risky commands (deleting folders, leaking passwords, sending data to strange websites) before they run.
+- **Safety guards.** These block risky commands (deleting folders, leaking passwords, sending data to strange websites) before they run, so you can let Claude work without approving every step (Bypass permissions).
 - **A Console panel** beside the chat that shows your open tasks, what Claude is running and your files.
 
 You don't need to know how to code. Claude does the setup; you click through a few installers first.
+
+[![Watch the 75-second tutorial: right folder, one session per client, /digest last](media/tutorial-thumbnail.png)](media/claude-starter-tutorial.mp4)
+
+*A 75-second walkthrough: picking the right folder, Bypass permissions, a new client and `/digest`. Click the picture, then play it on the page that opens.*
 
 ---
 
@@ -18,11 +22,12 @@ You don't need to know how to code. Claude does the setup; you click through a f
 3. [Install](#install-about-15-minutes): three installers, your own copy, Claude does the rest
 4. [Check everything works](#part-4-check-everything-works-about-10-minutes) before real work
 5. [Everyday use](#everyday-use): a normal session, your first week, all the commands
-6. [Where your files live](#where-your-files-live) and what stays private
-7. [Saving changes to your setup](#saving-changes-to-your-setup)
-8. [Updates](#updates)
-9. [If something goes wrong](#if-something-goes-wrong)
-10. [Starting over](#starting-over)
+6. [Organise your folders](#organise-your-folders) so the memory files things in the right place
+7. [Where your files live](#where-your-files-live) and what stays private
+8. [Saving changes to your setup](#saving-changes-to-your-setup)
+9. [Updates](#updates)
+10. [If something goes wrong](#if-something-goes-wrong)
+11. [Starting over](#starting-over)
 
 ---
 
@@ -52,6 +57,11 @@ What to expect along the way:
 - **`/digest` is the only habit.** Forget it and that session simply isn't remembered. Nothing breaks.
 - **You stay in charge.** About once a week Claude asks to tidy its notes. Nothing is changed or removed without your yes.
 - **It stays private.** Your notes, summaries and to-dos live only on your computer. Your GitHub copy is set to ignore them, so they are never uploaded.
+
+**Claude's built-in memory stays off.** Claude Code has its own simpler memory that loads every
+note into every session. This setup switches it off (`"autoMemoryEnabled": false` in
+`~/.claude/settings.json`) so the two never compete, and the [setup check](#part-4-check-everything-works-about-10-minutes)
+confirms it. Leave it off.
 
 Want the details? Read the [full Rinnegan guide](rinnegan/README.md).
 
@@ -146,13 +156,13 @@ again."* You can run the check again any time something feels off.
 
 ### A normal working session
 
-1. Open the **Code** tab in the folder you are working on (a client's folder for client work).
+1. In the **Code** tab, pick **Local**, then **Open folder…** and choose the folder of the work (a client's folder for client work). Step by step: [Starting a session in the right folder](FOLDERS.md#starting-a-session-in-the-right-folder).
 2. Work as usual. Claude shows notes from earlier sessions when they fit.
 3. Finish with **`/digest`**. That's how the next session knows what happened.
 
 ### Your first week
 
-- **Add a client.** Say: *"Start a new client folder for Acme Co from the template."* Claude copies `~/.claude/templates/client/` to `~/projects/clients/acme-co/` and fills in `profile.md` with you.
+- **Add a client.** Say: *"Start a new client folder for Acme Co from the template."* Claude copies `~/.claude/templates/client/` to `~/projects/clients/acme-co/`, gives Acme Co its own memory (its own notes, to-dos and recent sessions), and fills in `profile.md` with you.
 - **File an email, chat or meeting.** Open a session in that client's folder and paste it: *"File this email."* Claude writes the log, updates decisions and the to-do list, then checks nothing contradicts what was agreed.
 - **Draft a reply.** Say: *"Draft a reply to this."* Claude shows you the draft. Nothing is sent until you say "send".
 - **End every working session with `/digest`.** Skip it and the next session starts with nothing from this one.
@@ -184,6 +194,33 @@ You don't call these yourself; Claude uses them when the work needs them.
 
 ---
 
+## Organise your folders
+
+The memory files everything by **the folder you open the Code tab in**. Put each piece of work in
+its own folder and the right notes, to-dos and recent sessions show up by themselves.
+
+```text
+~/projects/
+├── clients/
+│   ├── acme-co/          one folder per client, made from the template
+│   └── bright-bakery/
+├── my-blog/              your own projects sit directly in ~/projects/
+└── ARCHIVED/             finished projects you want out of the way
+~/.claude/                the setup itself: don't keep work here
+```
+
+Five rules:
+
+1. **Open the Code tab in the folder of the work**, such as `~/projects/clients/acme-co` ([how](FOLDERS.md#starting-a-session-in-the-right-folder)). Not Documents, not Desktop.
+2. **One folder per client or project.** Clients go in `~/projects/clients/`, your own projects directly in `~/projects/`.
+3. **Make clients with Claude** (*"Start a new client folder for … from the template"*), so each client gets its own memory.
+4. **Name folders in lowercase with dashes**, like `bright-bakery`.
+5. **Finish with `/digest` in that same folder.**
+
+Examples, renaming, archiving and attachments: see [FOLDERS.md](FOLDERS.md).
+
+---
+
 ## Where your files live
 
 | Folder | What's in it | On GitHub? |
@@ -206,6 +243,11 @@ your cloud drive).
 If you or Claude change the setup itself (a skill, a rule, a setting), type `/commit-push` to save
 it to your GitHub copy. The first time, Git may ask for your name and email; Claude will tell you
 how to set them. Your memory is never included.
+
+If you run it (or `/digest --cp`) in a folder that is not on GitHub yet, such as a new client
+folder, Claude asks first whether you want to save that folder there. Say no and nothing happens:
+your memory was already saved by `/digest`. Say yes and Claude walks you through making a private
+repo for it.
 
 ---
 
@@ -237,7 +279,7 @@ First, paste the error into the Code tab and say: *"This came up, what does it m
 | "Cannot find module" from a memory command | Paste: *"Run npm install in ~/.claude/rinnegan."* |
 | The first search is slow | Normal: the search model downloads once, then works offline |
 | A command is "BLOCKED" | A safety guard stopped it. Ask Claude why, and for a safer way to do the same thing. |
-| `/commit-push` stops at the account check | It uses the GitHub command-line tool (`gh`). Paste: *"Install the GitHub CLI and sign me in."* |
+| `/commit-push` asks for your name and email, or GitHub asks you to sign in | Normal the first time. Give the name and email you want on your saves, and sign in to GitHub in the browser window that opens. |
 | Something still seems broken | Run the [after-install check](#part-4-check-everything-works-about-10-minutes) again: its report names what failed |
 
 The installer's backup (`~/.claude/starter-backup-<date>`) holds everything it moved, so nothing you had is lost.

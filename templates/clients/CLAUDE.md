@@ -20,6 +20,16 @@ only: no rates, pay, or how a client was won.
 
 A new client starts with `profile.md` and one project folder. Add nothing else until it is needed.
 
+**Give every new client its own memory.** Folders directly in `~/projects/` get a memory project name on their own, but a folder in `~/projects/clients/` does not, so without this step every client shares one to-do list and one recent-sessions list. Right after creating `~/projects/clients/<slug>/`, add its entry (replace `<slug>` and `<Client Name>`; the write is atomic because `projects.json` is read on every message):
+
+```bash
+node -e "const p=require('path'),o=require('os'),fs=require('fs');const f=p.join(o.homedir(),'.claude/rinnegan/projects.json');const d=JSON.parse(fs.readFileSync(f,'utf8'));d.projects['<slug>']={patterns:['/<slug>'],parent:'clients',description:'<Client Name> (client)'};require(p.join(o.homedir(),'.claude/rinnegan/shared/atomic-write.js'))(f,d);console.log('added <slug>')"
+```
+
+Then give the client its own sidebar section: when the Code-tab sidebar tools are available (`create_section`, `move_sessions`), create a section named `<Client Name>` and file this session in it; otherwise tell the user they can say "Make a sidebar section called <Client Name> and put this session in it" in a Desktop session.
+
+Renaming a client folder: change the `/<slug>` pattern of its entry the same way, in the same step. The pattern is the folder name alone: `/clients/<slug>` would tie with the `clients` entry and lose.
+
 ## profile.md
 
 Facts that stay true without anyone touching them: who the client is, contacts,
