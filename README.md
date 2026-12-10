@@ -9,9 +9,9 @@ A ready-made setup for Claude Desktop's **Code** tab. It gives Claude:
 
 You don't need to know how to code. Claude does the setup; you click through a few installers first.
 
-[![Watch the 75-second tutorial: right folder, one session per client, /digest last](media/tutorial-thumbnail.png)](media/claude-starter-tutorial.mp4)
+https://github.com/user-attachments/assets/32fa3ea0-d288-4703-b909-f862a835efa1
 
-*A 75-second walkthrough: picking the right folder, Bypass permissions, a new client and `/digest`. Click the picture, then play it on the page that opens.*
+*A 75-second walkthrough: picking the right folder, Bypass permissions, a new client and `/digest`. Press play above, or [download the video](media/claude-starter-tutorial.mp4).*
 
 ---
 
