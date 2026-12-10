@@ -13,6 +13,8 @@ It has four jobs:
 
 Your memory starts empty. It fills up as you use it, so the first week it will have little to say.
 
+![How your Claude remembers: download, Claude installs it, first session, then every session you work, type /digest, and the next session picks up where you left off; about once a week a review you approve](workflow.svg)
+
 ---
 
 ## Your daily routine

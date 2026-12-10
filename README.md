@@ -2,12 +2,32 @@
 
 A ready-made setup for Claude Desktop's **Code** tab. It gives Claude:
 
-- **A memory of its own (Rinnegan).** At the end of a session you type `/digest`. Claude saves what happened, what was decided and what is still open. The next session starts with that note, and Claude recalls past fixes and lessons when they matter. Your notes and session summaries stay on your computer and never go to git; only your to-do list does, in your private copy. The full guide is [rinnegan/README.md](rinnegan/README.md).
+- **A memory of its own (Rinnegan).** At the end of a session you type `/digest`. Claude saves what happened, what was decided and what is still open. The next session starts with that note, and Claude recalls past fixes and lessons when they matter. See [How Claude remembers](#how-claude-remembers-rinnegan) below.
 - **A client workflow.** One folder per client with their profile, a to-do list (`status.md`), confirmed decisions and a log of every email, chat and meeting. Two helpers come with it: one checks a task against what the client already agreed, the other drafts replies in your voice.
 - **Safety guards.** These block risky commands (deleting folders, leaking passwords) before they run.
 - **A Console panel** beside the chat that shows your open tasks, what Claude is running and your files.
 
 You don't need to know how to code. Claude does the setup; you click through a few installers first.
+
+---
+
+## How Claude remembers (Rinnegan)
+
+Out of the box, Claude forgets everything when you close a chat. Rinnegan gives it a notebook.
+You don't have to manage it: you work as usual, and at the end you type `/digest`. Claude writes
+down what you did, what you decided and what is still to do. Next time, it opens that page first.
+
+![How your Claude remembers: download, Claude installs it, first session, then every session you work, type /digest, and the next session picks up where you left off; about once a week a review you approve](rinnegan/workflow.svg)
+
+What to expect along the way:
+
+- **The first few days feel ordinary.** The notebook starts empty, so there is little to recall yet. That's normal.
+- **Then it starts to help.** When you ask about something you've worked on before, Claude brings up the note that fits, like a past fix or a decision you made.
+- **`/digest` is the only habit.** Forget it and that session simply isn't remembered. Nothing breaks.
+- **You stay in charge.** About once a week Claude asks to tidy its notes. Nothing is changed or removed without your yes.
+- **It stays private.** The notes live on your computer. Only your to-do list goes to your own private GitHub copy.
+
+Want the details? Read the [full Rinnegan guide](rinnegan/README.md).
 
 ---
 
