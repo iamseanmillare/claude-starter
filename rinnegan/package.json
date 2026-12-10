@@ -1,0 +1,13 @@
+{
+  "name": "rinnegan",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local knowledge brain — embedding-based semantic search (Transformers.js, fully offline after first model download)",
+  "dependencies": {
+    "@huggingface/transformers": "^3.0.0"
+  },
+  "overrides": {
+    "sharp": "^0.35.5",
+    "tar": "^8.0.4"
+  }
+}

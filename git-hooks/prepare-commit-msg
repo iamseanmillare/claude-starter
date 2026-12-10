@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# prepare-commit-msg — Generate commit messages from diffs using Claude.
+# Runs globally via core.hooksPath. Skips if message already provided (-m).
+
+COMMIT_MSG_FILE="$1"
+COMMIT_SOURCE="$2"
+
+# Only generate when no message was provided (not -m, merge, squash, or amend)
+if [ -n "$COMMIT_SOURCE" ]; then
+  exit 0
+fi
+
+diff=$(git diff --cached)
+
+# Nothing staged — let git handle the empty commit error
+if [ -z "$diff" ]; then
+  exit 0
+fi
+
+# Try generating with Claude, capped so a hung call cannot freeze the commit
+MSG_TIMEOUT_SECS=60
+limit=""
+command -v timeout >/dev/null 2>&1 && limit="timeout $MSG_TIMEOUT_SECS"
+msg=$(echo "$diff" | $limit claude -p "Write a single-line git commit message for this diff. Describe WHY the change was made, not just which files changed. Be specific about the actual content change (e.g. 'add .gitignore and hide_claude_memory to README table' not 'update README.md'). No quotes, no conventional commit prefix, no period. Max 72 chars." --no-session-persistence 2>/dev/null)
+rc=$?
+
+# Fallback: list changed filenames. A non-zero exit means claude printed an error, not a message.
+if [ "$rc" -ne 0 ] || [ -z "$msg" ]; then
+  summary=$(git diff --cached --stat | tail -1)
+  files=$(git diff --cached --name-only | xargs -I{} basename {} | paste -sd ', ')
+  msg="update $files ($summary)"
+fi
+
+# Write message to the commit file (editor will open with it pre-filled)
+echo "$msg" > "$COMMIT_MSG_FILE"

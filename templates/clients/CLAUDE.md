@@ -1,0 +1,129 @@
+# Clients
+
+One folder per client, named after the client in kebab-case. Each project or brand
+the client has is a subfolder. This folder holds client and project information
+only: no rates, pay, or how a client was won.
+
+## Client folder
+
+```
+{client}/
+├── profile.md        # who they are, contacts, what each project is, how they work (required)
+├── context/          # created when the first email, chat or meeting is filed
+│   ├── status.md     # what is happening now: open tasks, waiting on, open questions
+│   ├── decisions.md  # confirmed decisions only, each linked to its log file
+│   └── log/          # YYYY-MM-DD-<email|chat|meeting|note>-<topic>.md, one per event
+└── {project}/        # the work itself
+    ├── CLAUDE.md     # only if the project has non-obvious rules; it overrides this file
+    └── files/        # attachments: screenshots, PDFs, exports
+```
+
+A new client starts with `profile.md` and one project folder. Add nothing else until it is needed.
+
+## profile.md
+
+Facts that stay true without anyone touching them: who the client is, contacts,
+what each project is, how they communicate. Anything that changes week to week
+goes in `context/status.md`, not here. When an engagement ends, add
+`**Status:** Completed` under the title and keep the folder.
+
+## Filing communication
+
+When the user pastes an email, chat or meeting notes:
+
+1. Write one `context/log/` file for the event:
+   - Header: date, channel, who, which project
+   - **What happened**
+   - **What the user replied** (or what was sent)
+   - **Decisions**: mark anything not yet agreed as *Proposed*
+   - **Action items**, each with an owner
+   - **Original**: the pasted text, unedited
+2. Copy confirmed decisions into `decisions.md`, each linked to its log file. A decision that
+   reverses an earlier one replaces that line; the log keeps the history.
+3. Update `status.md`: close finished tasks, add new ones, update waiting-on.
+4. Run the `client-ea` agent in filed mode on the new log file, and apply the
+   `status.md` changes it lists once checked.
+
+`context/` is never tracked in git.
+
+## status.md format
+
+Sessions and `~/.claude/rinnegan/client-status.js` read it by its labels, so keep them:
+
+- One `## <project>` heading per project, then bold labels on their own line with `- ` bullets under them.
+- A to-do is one short line: the place, then the action, then any `(after: …)`, `(due …)` and the log
+  link. Steps, IDs and background go in the log file, not the bullet.
+- To-dos for the same place that are done in one sitting in the same tool are one bullet, keeping the
+  earliest `(due …)`, the higher label (`To do` over `Next builds`) and every log link. A blocked
+  (`Parked` or `Waiting on`) to-do stays its own bullet.
+- The user's own work goes under `**To do**`, `**In progress**` or `**Next builds**`. Someone
+  else's goes under a label starting `**Waiting on`. `**Parked**` and `**Keep in mind**` are not tasks.
+- A deadline is written `(due YYYY-MM-DD)` in the bullet. A bullet links its log file as
+  `[YYYY-MM-DD](log/...)`; that date is how long a wait has been open.
+- A finished task is deleted from the file, not ticked.
+- Exception: a blocked task someone is waiting on the user to deliver, in an area the profile's
+  `**I own**` line names, stays under `**To do**`, worded as the chase:
+  "ask X for Y, then do Z". The user owning the area is not enough on its own.
+
+## Executive assistant
+
+`client-ea` is a read-only agent that checks work against this client's records. It reads
+only the named client's folder and reports; the main session decides and edits.
+
+- **Before starting a to-do** from `status.md`, run it in task mode with the client folder,
+  the to-do, and the user's instruction for it. Act on its verdict: on "stop and ask", ask the user
+  before doing the work. Skip it for a question or a read that changes nothing.
+- **After filing** an email, chat or meeting, run it in filed mode (step 4 above).
+
+A session opened in a client folder starts with that client's tasks, overdue and
+due-soon items, and waits older than a week, from `client-status.js`.
+Console's To-Do shows the same lines in its priority cards (overdue critical, due within a
+week high, Next builds low, the rest medium), and every other client's under Other projects.
+
+## Replying
+
+`reply-writer` is a read-only agent that drafts replies and follow-up nudges for one client, in
+The user's voice and the style set in that client's `profile.md` "How to write to them" section.
+
+- **A reply or a nudge** goes to `reply-writer` with the client folder and the email or Waiting on
+  item. Its decision check stands in for `client-ea`'s task check, so don't run both for a reply.
+- Show the user its whole report: any ⚠️ Clash, the draft, Facts used and Check before sending. Show the draft
+  as a `>` quote, never a code block: a code block does not wrap, so long lines are cut off. Inside the
+  quote, end every line that is followed by another line with `\`, or Markdown joins them. The same goes
+  for any other text the user will paste somewhere (a chat app, a web form). Put the block in the final message
+  of the turn, never only in text written before a tool call (the app collapses that), and never point
+  to "the block above". Fill
+  every `[CONFIRM: …]` with the user before anything goes out.
+- A reply goes on the email's own thread, never as a new email, and reply-all: everyone on the thread's
+  To and Cc stays on it (except the user).
+- Send only after the user says "send" for that exact draft: give the user the draft ready to copy into their own mail app.
+- Then file the exchange (Filing communication above), so the next brief and `client-ea` see it.
+
+## Working across clients
+
+- Confirm which client and project before making changes when it is ambiguous.
+- Don't cross-reference client data between folders without explicit instruction.
+
+## Writing style
+
+Applies to every message drafted on the user's behalf.
+
+- Order: context, key information, what you need from them, sign-off.
+- Plain words, short sentences. No filler, no selling, no jargon. Sound like a capable person, not a template.
+- Bullets list separate items under a heading line, with blank lines between blocks:
+
+  ```
+  Main topic:
+  • item
+  • item
+  ```
+
+  Each bullet stands on its own. Never use bullets to continue a sentence or split one thought,
+  and never a single bullet. If it reads as a sentence, write it as a sentence.
+- Make the ask explicit: who does what, by when, on its own line near the end.
+- Keep facts exact: never change dates, numbers or promises, and never describe planned work as done.
+- Say each thing once. Don't repeat the subject line or an earlier paragraph.
+- No decorative emoji, and no exclamation marks unless genuinely excited.
+- "Hi [name]," and sign off "Best regards".
+- Before showing a draft: someone should know what to do within 30 seconds of reading it.
+- A client's own tone rules in their `profile.md` override these

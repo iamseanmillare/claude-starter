@@ -1,0 +1,166 @@
+#!/usr/bin/env node
+/**
+ * client-status.js: the one reader of a client's context/status.md.
+ *
+ * A folder under CLIENTS_DIR belongs to the client named by its first path segment
+ * (~/projects/clients/<client>/...). That client's context/status.md is its task list
+ * (~/projects/clients/CLAUDE.md "Client folder"); this file never writes it.
+ *
+ * status.md is read by its labels: a `## <project>` heading, then bold labels such as
+ * `**To do**` with `- ` bullets under them. Bullets under a label in TODO_LABELS are
+ * The user's own work; under one starting "Waiting" they are someone else's. Every other
+ * label (Parked, Keep in mind) is skipped. A bullet's deadline is `(due YYYY-MM-DD)`;
+ * its age is the first `[YYYY-MM-DD](log/...)` link in it.
+ *
+ * Usage: node client-status.js [cwd]           prints the session-start block for that folder's client
+ *        node client-status.js --items [cwd]   prints { project, items } for Console's To-Do:
+ *                                              every client's lines, each with its project card
+ *                                              and `mine` when it belongs in this folder's To-Do
+ * Module: require('./client-status').clientDir(cwd) / .load(dir) / .render(status, today) / .items(status, today)
+ */
+
+var fs = require('fs');
+var path = require('path');
+
+var CLIENTS_DIR = path.join(require('os').homedir(), 'projects', 'clients');
+var TODO_LABELS = /^(to do|my to do|in progress|next builds)\b/i;
+var DUE_SOON_DAYS = 7;
+var WAITING_STALE_DAYS = 7;
+// Shares the first prompt's hook output (10,000-char cap) with the recall block and
+// the open-items list, so both the item count and each item's length are bounded.
+var ITEM_MAX = 200;
+var TODO_SHOWN = 12;
+
+function clientDir(cwd) {
+  var rel = path.relative(CLIENTS_DIR, path.resolve(cwd || process.cwd()));
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return null;
+  return path.join(CLIENTS_DIR, rel.split(path.sep)[0]);
+}
+
+// null when the client has no status.md (no communication filed yet).
+function load(dir) {
+  var file = path.join(dir, 'context', 'status.md');
+  var text;
+  try { text = fs.readFileSync(file, 'utf8'); } catch (e) { return null; }
+  var out = { client: path.basename(dir), file: file, todo: [], waiting: [] };
+  var project = '', label = '', kind = null;
+  text.split('\n').forEach(function(line) {
+    var h = line.match(/^##\s+(.+)/);
+    if (h) { project = h[1].trim(); label = ''; kind = null; return; }
+    var l = line.match(/^\*\*(.+?)\*\*\s*$/);
+    if (l) {
+      label = l[1].trim();
+      kind = TODO_LABELS.test(label) ? 'todo' : /^waiting/i.test(label) ? 'waiting' : null;
+      return;
+    }
+    var b = line.match(/^-\s+(.+)/);
+    if (!b || !kind) return;
+    var due = b[1].match(/\(due (\d{4}-\d{2}-\d{2})\)/);
+    var since = b[1].match(/\[(\d{4}-\d{2}-\d{2})\]\(log\//);
+    out[kind].push({ project: project, label: label, text: b[1].trim(), due: due ? due[1] : null, since: since ? since[1] : null });
+  });
+  return out;
+}
+
+function daysBetween(from, to) {
+  return Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 86400000);
+}
+
+function line(it) {
+  var t = it.text.length > ITEM_MAX ? it.text.slice(0, ITEM_MAX - 3) + '...' : it.text;
+  return '  - ' + (it.project ? it.project + ' / ' : '') + it.label + ': ' + t;
+}
+
+// today is YYYY-MM-DD in local time.
+function render(s, today) {
+  if (!s || (!s.todo.length && !s.waiting.length)) return '';
+  var all = s.todo.concat(s.waiting);
+  var overdue = all.filter(function(it) { return it.due && it.due < today; });
+  var soon = all.filter(function(it) { return it.due && it.due >= today && daysBetween(today, it.due) <= DUE_SOON_DAYS; });
+  var stale = s.waiting.filter(function(it) { return !it.due && it.since && daysBetween(it.since, today) > WAITING_STALE_DAYS; });
+  var lines = ['[clients] ' + s.client + ' status: ' + s.file + '. Before starting one of these, or after filing a new email/chat/meeting, run the client-ea agent (~/projects/clients/CLAUDE.md "Executive assistant").'];
+  if (overdue.length) lines.push('  OVERDUE (' + overdue.length + '):', overdue.map(line).join('\n'));
+  if (soon.length) lines.push('  Due within ' + DUE_SOON_DAYS + ' days (' + soon.length + '):', soon.map(line).join('\n'));
+  if (s.todo.length) {
+    lines.push('  To do (' + s.todo.length + '):', s.todo.slice(0, TODO_SHOWN).map(line).join('\n'));
+    if (s.todo.length > TODO_SHOWN) lines.push('  ... ' + (s.todo.length - TODO_SHOWN) + ' more in status.md');
+  }
+  if (stale.length) lines.push('  Waiting over ' + WAITING_STALE_DAYS + ' days, worth a chase (' + stale.length + '):', stale.map(line).join('\n'));
+  return lines.join('\n') + '\n';
+}
+
+var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function short(d) { return MONTHS[+d.slice(5, 7) - 1] + ' ' + +d.slice(8, 10); }
+
+// Console's To-Do rows. status.md has no priorities, so: past its deadline critical, due within
+// DUE_SOON_DAYS high, Next builds low, other tasks medium. Every wait shows, as pending unless
+// its deadline makes it critical or high. The note is `overdue`, `due Nov 5`
+// or, for a wait, `since Oct 24`. The id is the line itself, so an edited line reads as a new one.
+function items(s, today) {
+  if (!s) return [];
+  var crypto = require('crypto');
+  function row(it, waiting) {
+    var overdue = it.due && it.due < today;
+    var soon = it.due && !overdue && daysBetween(today, it.due) <= DUE_SOON_DAYS;
+    var text = it.text
+      .replace(/\[(\d{4}-\d{2}-\d{2})\]\(log\/[^)]*\)(,\s*)?/g, '')
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+      .replace(/\s*\(due \d{4}-\d{2}-\d{2}\)/g, '')
+      .replace(/[`*]/g, '')
+      .replace(/\s*—\s*(?=[.,]|$)/g, '')
+      .replace(/\s+([.,])/g, '$1').replace(/[\s—.,]+$/, '').replace(/\s+/g, ' ').trim();
+    if (text.length > ITEM_MAX) text = text.slice(0, ITEM_MAX - 3) + '...';
+    return {
+      id: 'status-' + s.client + '-' + crypto.createHash('sha1').update(it.project + '\n' + it.label + '\n' + it.text).digest('hex').slice(0, 10),
+      text: (waiting ? 'Waiting: ' : '') + text,
+      priority: overdue ? 'critical' : soon ? 'high' : waiting ? 'pending' : /^next builds/i.test(it.label) ? 'low' : 'medium',
+      note: overdue ? 'overdue' : it.due ? 'due ' + short(it.due) : waiting && it.since ? 'since ' + short(it.since) : null,
+      heading: it.project,
+    };
+  }
+  return s.todo.map(function(it) { return row(it, false); }).concat(s.waiting.map(function(it) { return row(it, true); }));
+}
+
+// Every client folder's items, each with `project`: the open-items list its `## <project>`
+// heading names (acme-co for "Acme Co", when projects.json has that tag), else the
+// client's own folder name, so a client with several companies gets one card per company.
+function allItems(today) {
+  var listOf = require('./open-items').listOf;
+  var tags = {};
+  try { tags = JSON.parse(fs.readFileSync(path.join(__dirname, 'projects.json'), 'utf8')).projects || {}; } catch (e) {}
+  var names = [];
+  try { names = fs.readdirSync(CLIENTS_DIR, { withFileTypes: true }).filter(function(d) { return d.isDirectory(); }).map(function(d) { return d.name; }); } catch (e) {}
+  return names.sort().reduce(function(out, name) {
+    var s = load(path.join(CLIENTS_DIR, name));
+    var heading = {};
+    if (s) s.todo.concat(s.waiting).forEach(function(it) { heading[it.project] = true; });
+    var group = {};
+    Object.keys(heading).forEach(function(h) {
+      var slug = h.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      group[h] = tags[slug] ? listOf(slug) : name;
+    });
+    return out.concat(items(s, today).map(function(it) { return Object.assign(it, { project: group[it.heading] || name, client: name }); }));
+  }, []);
+}
+
+function localToday() {
+  var d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+module.exports = { clientDir: clientDir, load: load, render: render, items: items, localToday: localToday };
+
+if (require.main === module) {
+  if (process.argv[2] === '--items') {
+    // A line is the session's own (`mine`, To-Do) when its project is the folder's open-items
+    // list, or, in a client's top folder, when it is that client's.
+    var project = require('./open-items').listOf(require('./shared/detect-project')(process.argv[3]));
+    var here = clientDir(process.argv[3]);
+    var top = here && path.resolve(process.argv[3] || process.cwd()) === here ? path.basename(here) : null;
+    var all = allItems(localToday()).map(function(it) { return Object.assign(it, { mine: it.project === project || it.client === top }); });
+    process.stdout.write(JSON.stringify({ project: project, items: all }) + '\n');
+  } else {
+    var dir = clientDir(process.argv[2]);
+    if (dir) process.stdout.write(render(load(dir), localToday()));
+  }
+}

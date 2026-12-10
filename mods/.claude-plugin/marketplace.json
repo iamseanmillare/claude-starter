@@ -1,0 +1,13 @@
+{
+  "name": "dotfiles-mods",
+  "owner": {
+    "name": "starter"
+  },
+  "plugins": [
+    {
+      "name": "console",
+      "source": "./console",
+      "description": "Mod: Console panel opened at session start, three tabs. Main: the project's open items and every other project's, its pending git work (staged, changed, untracked, unpushed) plus other dirty repos, and Health (Server, System, Hooks, Preflight, Security). Runs: this session's subagents, background commands, skills and connector calls. Files: the home folder one folder at a time, with a read-only preview. /console reopens it"
+    }
+  ]
+}

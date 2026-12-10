@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "description": "Maps working directories to project tags for session injection filtering",
+    "updated": "2026-12-10"
+  },
+  "projects": {
+    "dotfiles": {
+      "patterns": [
+        "/.claude",
+        "\\.claude"
+      ],
+      "description": "Claude Code infrastructure, hooks, rinnegan, skills"
+    },
+    "clients": {
+      "patterns": [
+        "/clients"
+      ],
+      "parent": null,
+      "description": "Client work root — one folder per client",
+      "qa": "declined"
+    }
+  }
+}

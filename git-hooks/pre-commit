@@ -1,0 +1,270 @@
+#!/usr/bin/env bash
+# pre-commit — Validate staged files before committing.
+# Checks: one block per '── Check N' heading below; each failure adds to errors.
+
+errors=0
+
+# The staged paths, read once and NUL-separated (-z), so every check sees each real name. Read line
+# by line, git quotes a name holding a non-ASCII byte or a quote ("\303\251.js"), which then matches
+# no check's filter. `staged` is what the commit adds or changes; `staged_all` adds deletions.
+staged=(); staged_all=()
+while IFS= read -r -d '' f; do staged+=("$f"); done < <(git diff --cached --name-only -z --diff-filter=ACMR)
+while IFS= read -r -d '' f; do staged_all+=("$f"); done < <(git diff --cached --name-only -z)
+
+# ── Check 1: Shell syntax validation ──
+# *.sh and *.bash, plus an extensionless file whose staged first line is a bash/sh shebang (the
+# git hooks themselves).
+for file in "${staged[@]}"; do
+  if [[ ! "$file" =~ \.(sh|bash)$ ]]; then
+    [[ "${file##*/}" == *.* ]] && continue
+    first=$(git show ":$file" 2>/dev/null | head -1)
+    [[ "$first" =~ ^#!.*[/[:space:]](ba)?sh([[:space:]]|$) ]] || continue
+  fi
+  # The staged copy, not the working tree: the commit holds what is staged.
+  if ! git show ":$file" 2>/dev/null | bash -n 2>/dev/null; then
+    echo "pre-commit: syntax error in $file"
+    errors=$((errors + 1))
+  fi
+done
+
+# ── Check 2: JSON validation ──
+# A handful of config files are JSONC *by specification* — comments are valid and
+# deliberate — yet they carry a plain .json extension, so a strict JSON.parse
+# reports a correct file as corrupt. Measured 2026-09-12 in a project: a
+# tsconfig.worker.json whose only sin was two explanatory '//' lines blocked a
+# 17-file commit, while wrangler.jsonc in that same commit sailed through purely
+# because of its extension. `tsc -p tsconfig.worker.json` exited 0 throughout, so
+# the hook was the only thing that considered the file broken.
+#
+# These are skipped rather than comment-stripped-then-parsed on purpose. A
+# stripper that is not string-aware treats the '//' inside any URL value as the
+# start of a comment and rejects a valid file — reintroducing the exact false
+# positive this exclusion removes, but harder to notice. Each of these formats is
+# validated by the toolchain that owns it (tsc, eslint, VS Code), and the
+# commit-push flow typechecks before it pushes.
+#
+# The skip prints. A skipped check and a passing check must never look the same.
+JSONC_BY_SPEC='(^|/)(tsconfig[^/]*\.json|jsconfig[^/]*\.json|\.eslintrc\.json|\.?devcontainer\.json)$|(^|/)\.vscode/[^/]*\.json$'
+
+for file in "${staged[@]}"; do
+  [[ "$file" =~ \.json$ ]] || continue
+  if [[ "$file" =~ $JSONC_BY_SPEC ]]; then
+    echo "pre-commit: $file is JSONC by spec (comments allowed) — skipping strict JSON check"
+    continue
+  fi
+  # The staged copy, read from stdin, so the path is never pasted into the node -e string.
+  if ! git show ":$file" 2>/dev/null | node -e "JSON.parse(require('fs').readFileSync(0,'utf8'))" 2>/dev/null; then
+    echo "pre-commit: invalid JSON in $file"
+    errors=$((errors + 1))
+  fi
+done
+
+# ── Check 3: Gitignore protection (dotfiles repo only) ──
+# This hook is global via core.hooksPath, so it runs in every repo. Scope the
+# dotfiles-specific entries to the repo that owns this hook, resolved from the
+# script's own location rather than $HOME.
+#
+# Both halves of the previous form were broken, and together they were silent:
+#   - the trigger matched '.claude/.gitignore$', but inside ~/.claude the staged
+#     path is '.gitignore', so the check never fired in the only repo it applies to
+#   - the read path '.claude/.gitignore' does not exist there either, so had the
+#     trigger fired, every `! grep` would have been true and the hook would have
+#     reported all three entries missing and blocked the commit
+#   - 'projects/\*' expected a literal '*' that .gitignore has never contained
+# Paths go through `cd && pwd` because on MSYS `rev-parse` returns 'C:/...' while
+# $HOME is '/c/...', so a raw string compare never matches.
+hook_repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd)
+repo_root=$(cd "$(git rev-parse --show-toplevel 2>/dev/null || echo .)" 2>/dev/null && pwd)
+# It reads the STAGED .gitignore and needs each entry as a whole line: the working copy can differ
+# from what is committed, and a substring match passes `# .credentials.json`. A staged deletion
+# counts as staged, and then every entry is missing.
+gitignore_staged=0
+for f in "${staged_all[@]}"; do [ "$f" = '.gitignore' ] && gitignore_staged=1; done
+if [ -n "$hook_repo" ] && [ "$repo_root" = "$hook_repo" ] && [ "$gitignore_staged" = 1 ]; then
+  staged_gitignore=$(git show ':.gitignore' 2>/dev/null)
+  for entry in '.credentials.json' 'projects/' 'logs/'; do
+    if ! printf '%s\n' "$staged_gitignore" | grep -qxF -- "$entry"; then
+      echo "pre-commit: critical entry '$entry' missing from .gitignore"
+      errors=$((errors + 1))
+    fi
+  done
+fi
+
+# ── Check 4: Block planning docs in public repos ──
+PROTECTED_FILES="(^|/)PRD\.md|(^|/)PRD-[^/]*\.md|(^|/)ROADMAP\.md|(^|/)STRATEGY\.md|(^|/)\.design/"
+staged_protected=""
+shopt -s nocasematch
+for file in "${staged[@]}"; do
+  [[ "$file" =~ $PROTECTED_FILES ]] && staged_protected+="$file"$'\n'
+done
+shopt -u nocasematch
+staged_protected=${staged_protected%$'\n'}
+if [ -n "$staged_protected" ]; then
+  remote_url=$(git remote get-url origin 2>/dev/null || git remote | head -1 | xargs -r git remote get-url 2>/dev/null || echo "")
+  if [ -n "$remote_url" ]; then
+    repo_visibility=$(gh repo view --json visibility -q '.visibility' 2>/dev/null || echo "CHECK_FAILED")
+    if [ "$repo_visibility" = "CHECK_FAILED" ]; then
+      echo "pre-commit: warning — cannot verify repo visibility (gh unavailable/unauthenticated); skipping public-repo check for:"
+      echo "$staged_protected" | sed 's/^/  /'
+    elif [ "$repo_visibility" = "PUBLIC" ]; then
+      echo "pre-commit: blocking planning docs in public repo:"
+      echo "$staged_protected" | sed 's/^/  /'
+      echo "  (unstage these files or make the repo private)"
+      errors=$((errors + 1))
+    fi
+  fi
+fi
+
+# ── Check 5: Block credentials in staged content ──
+# Enforces the "No credentials in commits" security rule, which until now was
+# prose only — it was the one hook-able security rule
+# with no enforcement anywhere.
+#
+# Scans ADDED LINES ONLY (-U0, '^+'), never whole files. A pre-existing secret
+# further up a file would otherwise block every unrelated commit that touches
+# that file, and a hook that blocks work it cannot explain gets bypassed.
+#
+# Every pattern is PREFIX-ANCHORED to an issuer's documented token shape. There is
+# deliberately no generic `password=...` / `secret=...` rule: that is where false
+# positives live, and this file already carries the lesson from Check 2 that a
+# check crying wolf is worse than no check. The placeholder filter drops the
+# documentation forms (YOUR_KEY, xxxxx, EXAMPLE) these rules would otherwise hit, and it
+# judges only the matched token, so a real token on a line that says "example" still blocks.
+#
+# Bypass with SECRETS_SKIP=1 for a deliberate fixture commit — same shape as QA_SKIP.
+if [ -z "$SECRETS_SKIP" ]; then
+  SECRET_PATTERNS='AKIA[0-9A-Z]{16}'
+  SECRET_PATTERNS="$SECRET_PATTERNS"'|gh[pousr]_[A-Za-z0-9]{36}'
+  SECRET_PATTERNS="$SECRET_PATTERNS"'|github_pat_[A-Za-z0-9_]{22,}'
+  SECRET_PATTERNS="$SECRET_PATTERNS"'|glpat-[A-Za-z0-9_-]{20,}'
+  SECRET_PATTERNS="$SECRET_PATTERNS"'|sk-ant-[A-Za-z0-9_-]{24,}'
+  SECRET_PATTERNS="$SECRET_PATTERNS"'|sk-[A-Za-z0-9]{32,}'
+  SECRET_PATTERNS="$SECRET_PATTERNS"'|xox[baprs]-[A-Za-z0-9-]{12,}'
+  SECRET_PATTERNS="$SECRET_PATTERNS"'|AIza[0-9A-Za-z_-]{35}'
+  SECRET_PATTERNS="$SECRET_PATTERNS"'|sbp_[a-f0-9]{40}'
+  SECRET_PATTERNS="$SECRET_PATTERNS"'|npm_[A-Za-z0-9]{36}'
+  SECRET_PATTERNS="$SECRET_PATTERNS"'|eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}'
+  SECRET_PATTERNS="$SECRET_PATTERNS"'|BEGIN [A-Z ]*PRIVATE KEY'
+  PLACEHOLDERS='YOUR_|YOURKEY|XXXXX|EXAMPLE|PLACEHOLDER|REDACTED|<[a-z-]*>|\.\.\.'
+
+  for file in "${staged[@]}"; do
+    hits=$(git diff --cached -U0 -- ":(literal)$file" 2>/dev/null |
+             grep -E '^\+' |
+             grep -vE '^\+\+\+' |
+             grep -oE "$SECRET_PATTERNS" |
+             grep -viE "$PLACEHOLDERS")
+    if [ -n "$hits" ]; then
+      echo "pre-commit: possible credential in $file"
+      # Print the rule that fired, never the matched value — echoing a live secret
+      # into terminal scrollback and shell history is the thing being prevented.
+      echo "$hits" | grep -oE "$SECRET_PATTERNS" | cut -c1-8 | sort -u | sed 's/^/  matched token prefix: /'
+      echo "  (unstage it, move the value to an ignored .env, or SECRETS_SKIP=1 if it is a fixture)"
+      errors=$((errors + 1))
+    fi
+  done
+fi
+
+# ── Check 6: No dates in qa specs ──
+# A qa/<module>.md states how the code works NOW. When it changed, what it was before, and
+# what went wrong once are the digest's job — a date here is a second copy of history that
+# nobody re-measures, and it is what makes a spec untrustworthy to the refactor that
+# consults it. Rule stated in qa/INDEX.md ("No dates and no events") and in
+# skills/shared/qa-update.md, which /digest follows when it authors.
+#
+# Prose alone had already failed at this: three separate files instructed the opposite
+# (qa/INDEX.md permitted a dated measurement outright, qa/config.md recorded qa/ as
+# exempt, a skill told sessions to add a correction *beside* the dated entry), so every
+# session followed the written rule over the owner's. This check is the part that cannot
+# drift.
+#
+# ADDED LINES ONLY (-U0, '^+'), same reason as Check 5: this hook runs in every
+# repo (core.hooksPath), and a whole-file scan would block every commit that touches a qa/
+# file still holding a date — including the commits doing the cleaning. The useful side effect is that
+# any line you edit must be cleaned as you pass through it.
+#
+# Anchored to date SHAPES, not to prose. "was", "used to" and "previously" are the same
+# violation but cannot be matched without false positives, and Check 2 above is this file's
+# own lesson that a check crying wolf is worse than no check. A ':179-182' line range is
+# 3-digit groups and does not match; a dotted version ('2.1.157') has no hyphens.
+#
+# Scoped by the staged path, so it applies in any repo with a qa/ folder and is inert in
+# every repo without one. Bypass with QA_DATE_SKIP=1.
+if [ -z "$QA_DATE_SKIP" ]; then
+  DATE_PATTERNS='(^|[^0-9])(19|20)[0-9]{2}-[0-9]{2}-[0-9]{2}([^0-9]|$)'
+  DATE_PATTERNS="$DATE_PATTERNS"'|(^|[^0-9-])[0-9]{2}-[0-9]{2}-[0-9]{2}([^0-9-]|$)'
+
+  for file in "${staged[@]}"; do
+    [[ "$file" =~ (^|/)qa/.+\.md$ ]] || continue
+    hits=$(git diff --cached -U0 -- ":(literal)$file" 2>/dev/null |
+             grep -E '^\+' |
+             grep -vE '^\+\+\+' |
+             grep -oE "$DATE_PATTERNS" |
+             grep -oE '[0-9]{2,4}-[0-9]{2}-[0-9]{2}' |
+             sort -u)
+    if [ -n "$hits" ]; then
+      echo "pre-commit: date in $file — qa specs are present tense (qa/INDEX.md)"
+      echo "$hits" | sed 's/^/  found: /'
+      echo "  Rewrite the line as how it works now. The date goes in the digest."
+      echo "  (QA_DATE_SKIP=1 to commit anyway)"
+      errors=$((errors + 1))
+    fi
+  done
+fi
+
+# ── Check 7: No runtimes in qa specs ──
+# A measured duration is a reading from one machine on one day, and nothing re-measures it,
+# so it goes stale exactly like a date. A timeout copied out of the code goes stale the day
+# the constant changes. Rule stated in qa/INDEX.md ("No runtimes") and in
+# skills/shared/qa-update.md: write what makes a step slow plus the command that times it,
+# and name a timeout by its constant.
+#
+# Same shape as Check 6: ADDED LINES ONLY, so existing figures in Decisions are cleaned the
+# next time their line is edited rather than blocking every commit that touches the file.
+# Matches a number followed by a duration unit (ms, s, sec, seconds, min, minutes). Hours are
+# left out on purpose: they are the thresholds this repo names in prose (6h dedup, 24h gate).
+# A word or identifier ending in a digit-plus-unit is not matched, since the shape must start
+# after a non-alphanumeric. Bypass with QA_RUNTIME_SKIP=1.
+if [ -z "$QA_RUNTIME_SKIP" ]; then
+  RUNTIME_PATTERN='(^|[^0-9A-Za-z_.])~?[0-9]+(\.[0-9]+)?[[:space:]]?(ms|s|secs?|seconds?|mins?|minutes?)([^0-9A-Za-z_]|$)'
+
+  for file in "${staged[@]}"; do
+    [[ "$file" =~ (^|/)qa/.+\.md$ ]] || continue
+    hits=$(git diff --cached -U0 -- ":(literal)$file" 2>/dev/null |
+             grep -E '^\+' |
+             grep -vE '^\+\+\+' |
+             grep -oE "$RUNTIME_PATTERN" |
+             grep -oE '~?[0-9]+(\.[0-9]+)?[[:space:]]?[a-z]+' |
+             sort -u)
+    if [ -n "$hits" ]; then
+      echo "pre-commit: runtime in $file — qa specs carry no measured durations (qa/INDEX.md)"
+      echo "$hits" | sed 's/^/  found: /'
+      echo "  Say what makes it slow and how to time it; name a timeout by its constant."
+      echo "  (QA_RUNTIME_SKIP=1 to commit anyway)"
+      errors=$((errors + 1))
+    fi
+  done
+fi
+
+# ── Check 8: qa specs and maps follow their code ──
+# git-hooks/qa-checks.js blocks a commit whose staged code left its qa/<module>.md behind
+# (QA_SKIP=1 to commit anyway) and, in the repo that owns this hook, warns about INDEX,
+# call-graph and citation drift (INDEX_SKIP=1). Git has already decided what the commit holds,
+# so -a, --only, -C and a commit typed by hand are covered alike. It exits 1 only for the block;
+# a check it cannot run prints a line and lets the commit through.
+qa_js="$(dirname "${BASH_SOURCE[0]}")/qa-checks.js"
+# A missing or unparseable qa-checks.js is a check that could not run, not a stale spec: blocking on
+# it would stop every commit in every repo, and QA_SKIP could not help.
+if [ ! -f "$qa_js" ] || ! node --check "$qa_js" 2>/dev/null; then
+  echo "pre-commit: could not run the QA checks ($qa_js is missing or does not parse); the commit goes ahead"
+else
+  qa_out=$(node "$qa_js" 2>&1); qa_rc=$?
+  [ -n "$qa_out" ] && echo "$qa_out"
+  [ "$qa_rc" -eq 1 ] && errors=$((errors + 1))
+fi
+
+if [ "$errors" -gt 0 ]; then
+  echo "pre-commit: blocked ($errors error(s) found)"
+  exit 1
+fi
+
+exit 0

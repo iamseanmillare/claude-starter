@@ -1,0 +1,82 @@
+# Credentials - NEVER commit
+.credentials.json
+
+# Claude Code auto-generated data
+projects/
+.last-cleanup
+.last-update-result.json
+policy-limits.json
+feedback/
+state/
+
+# Caches & logs
+logs/
+cache/
+debug/
+telemetry/
+daemon/
+daemon.lock
+daemon.log
+daemon.status.json
+jobs/
+backups/
+downloads/
+file-history/
+ide/
+image-cache/
+paste-cache/
+uploads/
+shell-snapshots/
+plans/
+todos/
+plugins/
+history.jsonl
+stats-cache.json
+mcp-needs-auth-cache.json
+settings.local.json
+remote-settings.json
+remote-settings.json.synced-at
+scheduled_tasks.lock
+mcp-refresh-*.lock*
+bridge-spawn/
+
+sessions/
+session-env/
+rinnegan/digests/
+rinnegan/ontology.json
+rinnegan/patterns.json
+rinnegan/references.json
+rinnegan/solutions.json
+rinnegan/bench/runs/
+tasks/
+usage-data/
+*.backup.*
+*.bak
+
+# Machine-local state / generated artifacts (regenerate locally; don't ship)
+# skills/synced/ is Claude Code's own copy of the bundled skills, and the stamp file
+# carries an identity hash — neither is authored here and neither belongs in a commit
+skills/synced/
+policy-limits.json.stamp.json
+policy-limits.json.signature*.json
+remote-settings.json.signature*.json
+vscode/.claude.code-workspace
+
+# Skill dependencies (install on demand)
+skills/*/node_modules/
+rinnegan/node_modules/
+scripts/thumb/node_modules/
+rinnegan/package-lock.json
+
+# System map page (docs/system-map/): local-only reference, open index.html in a browser.
+# All of docs/ is ignored so a fresh clone, which has no docs/, matches the map
+docs/
+
+# Claude Desktop SSH sessions install their helper and Claude Code here
+remote/
+
+# Per-session mod workbench; a finished mod is copied to mods/
+dev-mods/
+
+# install.js backups of the files it replaced
+starter-backup-*/

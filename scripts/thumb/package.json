@@ -1,0 +1,8 @@
+{
+  "name": "console-thumb",
+  "private": true,
+  "description": "Shrinks an image so Console's Files tab can draw it",
+  "dependencies": {
+    "sharp": "0.35.5"
+  }
+}
