@@ -2,7 +2,7 @@
 
 A ready-made setup for Claude Desktop's **Code** tab. It gives Claude:
 
-- **A memory of its own (Rinnegan).** At the end of a session you type `/digest`. Claude saves what happened, what was decided and what is still open. The next session starts with that note, and Claude recalls past fixes and lessons when they matter. Your memory lives only on your computer and is never uploaded to git.
+- **A memory of its own (Rinnegan).** At the end of a session you type `/digest`. Claude saves what happened, what was decided and what is still open. The next session starts with that note, and Claude recalls past fixes and lessons when they matter. Your notes and session summaries stay on your computer and never go to git; only your to-do list does, in your private copy. The full guide is [rinnegan/README.md](rinnegan/README.md).
 - **A client workflow.** One folder per client with their profile, a to-do list (`status.md`), confirmed decisions and a log of every email, chat and meeting. Two helpers come with it: one checks a task against what the client already agreed, the other drafts replies in your voice.
 - **Safety guards.** These block risky commands (deleting folders, leaking passwords) before they run.
 - **A Console panel** beside the chat that shows your open tasks, what Claude is running and your files.
