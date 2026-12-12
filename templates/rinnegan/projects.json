@@ -1,7 +1,7 @@
 {
   "_meta": {
     "description": "Maps working directories to project tags for session injection filtering",
-    "updated": "2026-12-10"
+    "updated": "2026-12-12"
   },
   "projects": {
     "dotfiles": {

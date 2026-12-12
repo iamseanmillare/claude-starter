@@ -13,7 +13,7 @@ const opened = atom({ plugin: 'console', key: 'opened' } as const, [] as string[
 // Medium, Low, Pending and every Other projects card start folded (user's call); a press opens one.
 const shutByDefault = (id: string) => ['prio-medium', 'prio-low', 'prio-pending'].includes(id) || id.startsWith('other-proj-')
 const expanded = atom({ plugin: 'console', key: 'expanded' } as const, [] as string[]) // groups showing past SHOWN
-const health = atom({ plugin: 'console', key: 'health' } as const, null as Health | null, { shape: 'health-4' })
+const health = atom({ plugin: 'console', key: 'health' } as const, null as Health | null, { shape: 'health-5' })
 // Items finished this session (check passed, Health problem cleared, or dropped by /digest),
 // kept ticked until the session ends.
 const finished = atom({ plugin: 'console', key: 'finished' } as const, [] as OpenItem[], { shape: 'finished-1' })
@@ -68,7 +68,7 @@ const KINDS: { kind: string; label: string; color: string; test: (a: string) => 
   { kind: 'other', label: 'Other', color: 'G', test: () => true },
 ]
 const ANSI = /\x1b\[[0-9;]*m/g
-const SERVER = /^([\d.]+)% of ([\d.]+)GB │ Memory: (\d+)% │ Processes: (\d+)$/
+const SERVER = /^([\d.]+)% of ([\d.]+)GB(?: on ([A-Z]:))? │ Memory: (\d+)%$/
 // statusline.js's colorForPct levels as INK colors: green, orange 50+, yellow 70+, red 90+.
 const pctInk = (pct: number) => INK[pct >= 90 ? 'D' : pct >= 70 ? 'M' : pct >= 50 ? 'O' : 'A']
 // rinnegan-prompt.sh may touch its marker a moment before prompt.submit reaches us.
@@ -262,9 +262,9 @@ async function checkHealth($: EngineInterface): Promise<Health> {
   }).catch(() => null)
   const out = r?.stdout.split('\n').map(l => l.replace(ANSI, '').trim()) ?? []
   const systems = out.find(l => l.startsWith('Systems'))?.replace(' > ', ' ') ?? null
-  // Its server line too (Linux only): `17.3% of 95.82GB │ Memory: 21% │ Processes: 151`.
+  // Its computer line too (not on a Mac): `17.3% of 475.82GB on C: │ Memory: 21%`.
   const m = out.map(l => SERVER.exec(l)).find(Boolean)
-  const server = m ? { disk: Number(m[1]), diskGB: m[2]!, memory: Number(m[3]), processes: Number(m[4]) } : null
+  const server = m ? { disk: Number(m[1]), diskGB: m[2]!, drive: m[3] ?? '', memory: Number(m[4]) } : null
 
   // prompt-dispatch.js touches this session's own reactive.stamp when recall ran (or had nothing
   // to do) and deletes it when it could not run, so after a prompt the marker must exist and be at
@@ -277,7 +277,7 @@ async function checkHealth($: EngineInterface): Promise<Health> {
     const stamp = await $.fs.stat(`${home}/.claude/cache/rinnegan/sessions/${sid}/reactive.stamp`).catch(() => null)
     recall = stamp && stamp.mtimeMs >= asked - SLACK_MS ? 'ok' : 'failed'
   }
-  return { alerts, systems, server, recall, gate: await gateRun($, home, sid), crashes: await hookCrashes($, home) }
+  return { alerts, systems, server, saved: await lastSaved($, cwd), recall, gate: await gateRun($, home, sid), crashes: await hookCrashes($, home) }
 }
 
 // This session's recall journal (prompt-journal.js, <date>_<sid>.jsonl): true when each of the
@@ -501,6 +501,23 @@ console.log(JSON.stringify(c))`
 async function brainCount($: EngineInterface, home: string): Promise<Brain | null> {
   const r = await $.process.run(['node', '-e', BRAIN_COUNT, `${home}/.claude/rinnegan`], { timeoutMs: 10_000 }).catch(() => null)
   try { return r?.exitCode === 0 ? JSON.parse(r.stdout) : null } catch { return null }
+}
+
+// When this folder's project was last saved by /digest: 'Today', 'Yesterday', 'N days ago' or
+// 'Not yet'. null in a folder with no memory project, or when the read
+// fails, so the tile hides instead of guessing.
+const LAST_SAVED = [
+  "const dir = require('os').homedir() + '/.claude/rinnegan/'",
+  "const tag = require(dir + 'shared/detect-project.js')(process.argv[1]); if (!tag) process.exit(1)",
+  "const last = require(dir + 'handoff.js').pickSessions(tag)[0]",
+  "const n = new Date(), today = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())",
+  "const days = last ? Math.max(0, Math.round((today - Date.parse(last.date)) / 864e5)) : null",
+  "console.log(days === null ? 'Not yet' : days === 0 ? 'Today' : days === 1 ? 'Yesterday' : days + ' days ago')",
+].join(';')
+async function lastSaved($: EngineInterface, cwd: string): Promise<string | null> {
+  const r = await $.process.run(['node', '-e', LAST_SAVED, cwd], { timeoutMs: 10_000 }).catch(() => null)
+  const out = r?.exitCode === 0 ? r.stdout.trim() : ''
+  return /^(Today|Yesterday|Not yet|\d+ days ago)$/.test(out) ? out : null
 }
 
 const systemsOk = (s: string | null) => s === null || s.startsWith('Systems OK') || s.includes('starting')
@@ -1065,8 +1082,8 @@ export const register: Register = on => {
         </Box>
       )
     }
-    // Server: one rounded card like the other categories, its pill folding Disk and Memory
-    // tiles side by side and a Processes tile, each outlined inside it. A bar is one Svg stretched to its slot at a fixed pixel height;
+    // This computer: one rounded card like the other categories, its pill folding Disk and Memory
+    // tiles side by side and a Last saved tile, each outlined inside it. A bar is one Svg stretched to its slot at a fixed pixel height;
     // the terminal gets the status line's ten-dot bar instead.
     const bar = (pct: number) => Svg
       ? <Svg source={meter(pct)} alt={`${pct}%`} height={6} />
@@ -1083,30 +1100,30 @@ export const register: Register = on => {
         <Text size="footnote" dimColor>{note}</Text>
       </Box>
     )
-    const serverTiles = (s: Server) => {
+    const serverTiles = (s: Server | null, saved: string | null) => {
       const isShut = shut.includes('health-server')
       return (
         <Box flexDirection="column" gap="sm" {...framed(CARD)}>
           <Box flexDirection="row" alignItems="center" gap="xs">
-            {Svg ? <Svg source={groupPill('Server', 'R')} alt="Server" /> : <Text weight="semibold" color={INK.R}>Server</Text>}
+            {Svg ? <Svg source={groupPill('This computer', 'R')} alt="This computer" /> : <Text weight="semibold" color={INK.R}>This computer</Text>}
             <Button key="health-server" plain dimColor onPress={() => void update($, folded, l => flip(l, 'health-server'))}>{isShut ? '▸' : '▾'}</Button>
           </Box>
-          {!isShut && (
+          {!isShut && s && (
             <Box flexDirection="row" gap="sm">
-              {tile('DISK USAGE', PATHS.disk, s.disk, `${s.disk.toFixed(1)}%`, `${(s.disk * Number(s.diskGB) / 100).toFixed(1)} / ${s.diskGB} GB`)}
+              {tile('DISK USAGE', PATHS.disk, s.disk, `${s.disk.toFixed(1)}%`, `${(s.disk * Number(s.diskGB) / 100).toFixed(1)} / ${s.diskGB} GB${s.drive && ` on ${s.drive}`}`)}
               {tile('MEMORY', PATHS.memory, s.memory, `${s.memory}%`, 'RAM utilization')}
             </Box>
           )}
-          {!isShut && (
+          {!isShut && saved && (
             <Box flexDirection="row" justifyContent="space-between" alignItems="center" {...framed()}>
               <Box flexDirection="column" gap="xs">
                 <Box flexDirection="row" alignItems="center" gap={1}>
-                  {img(icon(PATHS.activity, INK.G!, 18), 'Processes')}
-                  <Text size="heading" weight="semibold">Running Processes</Text>
+                  {img(icon(PATHS.brain, INK.G!, 18), 'Last saved')}
+                  <Text size="heading" weight="semibold">Last Saved to Memory</Text>
                 </Box>
-                <Text size="footnote" dimColor>Active processes detected</Text>
+                <Text size="footnote" dimColor>Type /digest to save this session</Text>
               </Box>
-              <Text size="title" weight="bold">{String(s.processes)}</Text>
+              <Text size="title" weight="bold">{saved}</Text>
             </Box>
           )}
         </Box>
@@ -1123,7 +1140,7 @@ export const register: Register = on => {
           {hp && pill(issues > 0 ? `${issues} ${issues === 1 ? 'problem' : 'problems'}` : 'All clear', issues > 0 ? 'D' : 'A')}
         </Box>
         {!hp && <Text dimColor>Checking…</Text>}
-        {hp?.server && serverTiles(hp.server)}
+        {hp && (hp.server || hp.saved) && serverTiles(hp.server, hp.saved)}
         {/* System and Hooks show only when they hold a problem; healthy reads as "All clear". */}
         {hp && !systemsOk(hp.systems) && card('system', 'System', 'R', [
           status('rinnegan-session.sh', hp.systems!.replace(/^Systems /, '').replace(' | ', ' · '), INK.D),

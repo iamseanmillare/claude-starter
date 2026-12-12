@@ -28,6 +28,8 @@ const OSV_BATCH = 1000;             // OSV querybatch limit
 const SEVERE = new Set(['CRITICAL', 'HIGH']);
 const PROJECT_DEPTH = 4;            // ~/projects/<p>/<sub>/<sub>: nested apps such as app/ or tools/x/
 const UPDATES_STALE_DAYS = 3;       // automatic Ubuntu updates silent this long raise an alert
+// CISA entries checked by hand and found not to apply here: CVE -> why. Each stays muted for good.
+const CLEARED = new Map([]);
 // Tools on this server and the laptop. Matched against CISA's vendorProject + product.
 const WATCH = /node\.?js|next\.?js|vercel|supabase|microsoft windows|\bgit\b|github|chrom(e|ium)|visual studio code|\bnpm\b|anthropic|claude|linux kernel|ubuntu|canonical|openssh|openssl|\bsudo\b|tailscale|tmux|django|python|postgres/i;
 // CLIs the workflow runs on, under the names OSV files them.
@@ -340,6 +342,7 @@ async function checkKev(days = KEV_WINDOW_DAYS, kernel = os.release(), codename 
   const counts = new Map();
   for (const v of feed.vulnerabilities || []) {
     if (Date.parse(v.dateAdded) < since) continue;
+    if (CLEARED.has(v.cveID)) continue;
     const label = `${v.vendorProject} ${v.product}`;
     if (!WATCH.test(label)) continue;
     if (/linux kernel/i.test(label) && process.platform === 'linux' && await kernelFixed(v.cveID, kernel, codename)) continue;

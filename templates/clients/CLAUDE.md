@@ -120,6 +120,8 @@ Applies to every message drafted on the user's behalf.
 
 - Order: context, key information, what you need from them, sign-off.
 - Plain words, short sentences. No filler, no selling, no jargon. Sound like a capable person, not a template.
+- Be direct: no apologies and no remarks about being late ("Sorry this is a day late", "I am sorry about that")
+  unless the user asks for one. Open with the answer.
 - Bullets list separate items under a heading line, with blank lines between blocks:
 
   ```

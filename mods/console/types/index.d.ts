@@ -20,9 +20,9 @@ export type Alert = { kind: string; text: string }
 // A PreToolUse hook that crashed or timed out this session, so its tool calls ran unguarded.
 export type HookCrash = { hook: string; times: number; detail: string }
 // recall: rinnegan's per-prompt marker after the last prompt; unknown before the first one.
-// server: statusline.js's server line (Linux only); null when it printed none.
-export type Server = { disk: number; diskGB: string; memory: number; processes: number }
-export type Health = { alerts: Alert[]; systems: string | null; server: Server | null; recall: 'ok' | 'failed' | 'unknown'; gate: boolean; crashes: HookCrash[] }
+// server: statusline.js's computer line (not on a Mac); null when it printed none.
+export type Server = { disk: number; diskGB: string; drive: string; memory: number }
+export type Health = { alerts: Alert[]; systems: string | null; server: Server | null; saved: string | null; recall: 'ok' | 'failed' | 'unknown'; gate: boolean; crashes: HookCrash[] }
 export type Todo = { here: Here | null; others: Other[] }
 // A subagent seen live by agent.spawn / turn.step / turn.complete, keyed by its tool-use id.
 // contextTokens: the last request's prompt + output; tokens and costUsd: every request summed.

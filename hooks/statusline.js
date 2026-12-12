@@ -211,20 +211,17 @@ case 'high': line1 += sep + magenta + '● ' + effort + reset; break;
   default: line1 += sep + dim + '◑ ' + effort + reset; break;
 }
 
-// ── Server line (Linux only: reads /proc) ──
+// ── Computer line (the drive ~/.claude is on, and this computer's memory; not on a Mac) ──
 var serverLine = '';
-if (process.platform === 'linux') {
+if (process.platform !== 'darwin') {
   try {
-    var dk = fs.statfsSync('/');
-    var dkTotal = dk.blocks * dk.bsize;
+    var claudeDir = fs.realpathSync(path.join(HOME, '.claude'));
+    var drive = path.parse(claudeDir).root.replace(/[\\/]+$/, '');
+    var dk = fs.statfsSync(claudeDir);
     var dkPct = (dk.blocks - dk.bfree) * 100 / dk.blocks;
-    var mem = fs.readFileSync('/proc/meminfo', 'utf8');
-    var memTotal = Number(/MemTotal:\s+(\d+)/.exec(mem)[1]);
-    var memPct = Math.round((memTotal - Number(/MemAvailable:\s+(\d+)/.exec(mem)[1])) * 100 / memTotal);
-    var procCount = fs.readdirSync('/proc').filter(function(f) { return /^\d+$/.test(f); }).length;
-    serverLine = colorForPct(dkPct) + dkPct.toFixed(1) + '%' + reset + ' ' + dim + 'of' + reset + ' ' + white + (dkTotal / 1073741824).toFixed(2) + 'GB' + reset
-      + sep + white + 'Memory: ' + reset + colorForPct(memPct) + memPct + '%' + reset
-      + sep + white + 'Processes: ' + procCount + reset;
+    var memPct = Math.round((os.totalmem() - os.freemem()) * 100 / os.totalmem());
+    serverLine = colorForPct(dkPct) + dkPct.toFixed(1) + '%' + reset + ' ' + dim + 'of' + reset + ' ' + white + (dk.blocks * dk.bsize / 1073741824).toFixed(2) + 'GB' + (drive ? ' on ' + drive : '') + reset
+      + sep + white + 'Memory: ' + reset + colorForPct(memPct) + memPct + '%' + reset;
   } catch (e) {}
 }
 
