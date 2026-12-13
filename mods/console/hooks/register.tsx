@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
-import type { Alert, Brain, Connector, FileEntry, FileItem, Files, Health, HookCrash, Here, LiveAgent, OpenItem, Other, Preview, Priority, Run, Server, SkillUse, Todo, Triage, MeetingDue, NewMail, Usage } from '../types'
+import type { Alert, Brain, Connector, FileEntry, FileItem, Files, Health, HookCrash, Here, LiveAgent, OpenItem, Other, Preview, Priority, Run, Server, SkillUse, Todo, MeetingDue, NewMail, Usage } from '../types'
 import { type AgentRow, agentSvg, agentText, costOf, fmtCost, fmtTokens, promptOf, windowOf } from './agents-view'
 
 const PANE = 'console'
@@ -36,7 +36,6 @@ const brain = atom({ plugin: 'console', key: 'brain' } as const, null as Brain |
 // Subagents card's context, tokens and cost; `now` ticks once a second only while one runs.
 const live = atom({ plugin: 'console', key: 'live' } as const, [] as LiveAgent[], { shape: 'live-1' })
 const now = atom({ plugin: 'console', key: 'now' } as const, 0)
-const triage = atom({ plugin: 'console', key: 'triage' } as const, [] as Triage[], { shape: 'triage-1' }) // this folder's untriaged projects
 const meetings = atom({ plugin: 'console', key: 'meetings' } as const, [] as MeetingDue[], { shape: 'meetings-1' }) // drafted meetings this folder shows
 const newMail = atom({ plugin: 'console', key: 'newMail' } as const, { projects: [], check: null } as NewMail, { shape: 'newMail-1' }) // unfiled mail of this folder's projects
 const LIVE_MAX = 200
@@ -574,26 +573,19 @@ async function clientItems($: EngineInterface): Promise<{ here: string | null; i
   } catch { return null }
 }
 
-// This folder's projects with untriaged daily-brief mail (`brief.js pending <cwd>`), one per
+// This folder's projects with mail not yet filed (`brief.js pending <cwd>`), one per
 // project: acme-co/ sees only Acme Co. Read-only. null when the read fails, so refresh
-// keeps the last line instead of hiding it. The same read carries the new-mail counts.
-async function triageItems($: EngineInterface): Promise<{ due: Triage[]; mail: NewMail } | null> {
+// keeps the last line instead of hiding it.
+async function newMailItems($: EngineInterface): Promise<NewMail | null> {
   const home = (await $.env.get('HOME')) ?? ''
   const r = await $.process.run(['node', `${home}/projects/daily-brief/brief.js`, 'pending', await $.session.cwd()], { timeoutMs: 10_000 }).catch(() => null)
   try {
     const out = JSON.parse(r?.stdout ?? '')
-    if (!Array.isArray(out.pending)) return null
-    const byKey = new Map<string, Triage>()
-    for (const p of out.pending as { key?: unknown; name?: unknown; emails?: unknown; questions?: unknown }[]) {
-      const key = String(p.key)
-      const t = byKey.get(key) ?? { key, name: String(p.name), emails: 0, questions: 0 }
-      byKey.set(key, { ...t, emails: t.emails + (Number(p.emails) || 0), questions: t.questions + (Number(p.questions) || 0) }) // days add up
-    }
-    const mail: NewMail = {
-      projects: Array.isArray(out.mail) ? (out.mail as { name?: unknown; emails?: unknown }[]).map(m => ({ name: String(m.name), emails: Number(m.emails) || 0 })) : [],
+    if (!Array.isArray(out.mail)) return null
+    return {
+      projects: (out.mail as { name?: unknown; emails?: unknown }[]).map(m => ({ name: String(m.name), emails: Number(m.emails) || 0 })),
       check: ['ok', 'stale', 'failed'].includes(out.mailCheck) ? out.mailCheck : null,
     }
-    return { due: [...byKey.values()], mail }
   } catch { return null }
 }
 
@@ -602,19 +594,14 @@ function mailWarning(m: NewMail): string | null {
   return m.check === 'stale' || m.check === 'failed' ? 'Mail check not answering — see ~/.claude/mailbrief/README.md' : null
 }
 
-// The band's one triage line: the morning pickup and the mail since it, per project, since one
-// /triage files both. One project names both counts; several name each one's total. A count from a
-// mail check that is not fresh is left out (mailWarning says so instead).
-function triageLine(t: Triage[], m: NewMail): string | null {
-  const rows = new Map<string, { picked: number; fresh: number }>()
-  const row = (name: string) => rows.get(name) ?? { picked: 0, fresh: 0 }
-  for (const p of t) rows.set(p.name, { ...row(p.name), picked: row(p.name).picked + p.emails })
-  if (!mailWarning(m)) for (const p of m.projects) rows.set(p.name, { ...row(p.name), fresh: row(p.name).fresh + p.emails })
-  const due = [...rows].filter(([, r]) => r.picked + r.fresh > 0)
+// The band's one triage line: the mail not yet filed, per project. One project reads
+// `<name> · N new`; several name each one's count. A count from a mail check that is not fresh is
+// left out (mailWarning says so instead).
+function triageLine(m: NewMail): string | null {
+  if (mailWarning(m)) return null
+  const due = m.projects.filter(p => p.emails > 0)
   if (!due.length) return null
-  const what = due.length === 1
-    ? [due[0]![0], ...(due[0]![1].picked ? [`${due[0]![1].picked} from 8am`] : []), ...(due[0]![1].fresh ? [`${due[0]![1].fresh} new`] : [])].join(' · ')
-    : due.map(([name, r]) => `${name} ${r.picked + r.fresh}`).join(' · ')
+  const what = due.length === 1 ? `${due[0]!.name} · ${due[0]!.emails} new` : due.map(p => `${p.name} ${p.emails}`).join(' · ')
   return `Triage · ${what} — run /triage`
 }
 
@@ -835,7 +822,7 @@ function refresh($: EngineInterface) {
         : update($, runsUnread, () => true)),
       sessionUsage($, home).then(u => u && update($, usage, () => u)), // a failed read keeps the last
       brainCount($, home).then(b => b && update($, brain, () => b)),
-      triageItems($).then(t => t && Promise.all([update($, triage, () => t.due), update($, newMail, () => t.mail)])), // a failed read keeps the last
+      newMailItems($).then(m => m && update($, newMail, () => m)), // a failed read keeps the last
       meetingItems($).then(m => m && update($, meetings, () => m)),
       read($, tab).then(async v => {
         if (v !== 'files') return
@@ -972,14 +959,14 @@ export const register: Register = on => {
   })
 
   // The band above the prompt: while anything runs, a pulsing green dot and what runs; while this
-  // folder's project has mail not yet filed (the 8am pickup or newer), an amber diamond and one "Triage" line. The
+  // folder's project has mail not yet filed, an amber diamond and one "Triage" line. The
   // desktop app draws no hint line under the prompt, so the band is the place they show. A
   // survey owns the band; with neither line the band is left to the plugins beneath.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.props.hasSurvey) return next(e)
     const { agents, commands } = await active($)
     const mailNow = await read($, newMail)
-    const due = triageLine(await read($, triage), mailNow)
+    const due = triageLine(mailNow)
     const meet = meetingLines(await read($, meetings))
     const warn = mailWarning(mailNow)
     if (agents + commands === 0 && !due && meet.length === 0 && !warn) return next(e)

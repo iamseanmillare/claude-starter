@@ -85,8 +85,9 @@ only the named client's folder and reports; the main session decides and edits.
   before doing the work. Skip it for a question or a read that changes nothing.
 - **After filing** an email, chat or meeting, run it in filed mode (step 4 above).
 
-A session opened in a client folder starts with that client's tasks, overdue and
-due-soon items, and waits older than a week, from `client-status.js`.
+A session opened in a client folder starts with its tasks, overdue and due-soon items, and waits
+older than a week, from `client-status.js`: only that project's in a project folder whose name a
+`## <project>` heading carries, every project's in the client's top folder.
 Console's To-Do shows the same lines in its priority cards (overdue critical, due within a
 week high, Next builds low, the rest medium), and every other client's under Other projects.
 

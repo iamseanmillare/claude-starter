@@ -33,7 +33,6 @@ The brief names the new log file just written.
 
 - Does it reverse or conflict with a line in `decisions.md`, or with an earlier log on the same topic?
 - Does it answer a Waiting on item, finish a task, or add a deadline that `status.md` does not show yet? Say what `status.md` should change (with the `(due YYYY-MM-DD)` form for a deadline), for the main session to apply.
-- **Housekeeping.** The client's files must stay short and current, because the daily brief reads every `status.md` whole each morning. Flag in `status.md`: a finished, duplicate or merged task still listed; unblocked to-dos for the same place done in one sitting in the same tool that should be one bullet; a task with no deadline and no log link, or whose newest log link is over 30 days old; a bullet that is not under one of the labels `~/projects/clients/CLAUDE.md` "status.md format" defines; the file over 80 lines. Flag in `decisions.md`: a line a later decision reversed (the later one replaces it). Flag in `profile.md`: a fact the logs show has changed. Give each fix as the exact line to delete or the replacement text.
 
 ## Report
 

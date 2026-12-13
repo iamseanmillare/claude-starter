@@ -205,7 +205,7 @@ if (require.main === module) {
   // A client folder also gets its status.md tasks, deadlines and stale waits.
   var clientStatus = require('./client-status');
   var clientDir = clientStatus.clientDir(process.cwd());
-  var clientText = clientDir ? clientStatus.render(clientStatus.load(clientDir), clientStatus.localToday()) : '';
+  var clientText = clientDir ? clientStatus.render(clientStatus.load(clientDir, process.cwd()), clientStatus.localToday()) : '';
   if (sessions.length === 0 && !items.length && !clientText) process.exit(0);
 
   var handoffText = fitNote(projectTag, sessions, listTag, items, clientText);

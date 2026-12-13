@@ -32,9 +32,6 @@ export type LiveAgent = { use: string; agentId?: string; type: string; descripti
 export type Usage = { context: { tokens: number; max: number } | null; costUsd: number; requests: number }
 // rinnegan's four data files: live entries (not archived or resolved), and every entry.
 export type Brain = { live: number; total: number; archived: number; resolved: number }
-// One project of this folder with untriaged daily-brief mail (`brief.js pending`): its emails, and
-// the questions its triage draft asks (0 when the draft failed or is not written yet).
-export type Triage = { key: string; name: string; emails: number; questions: number }
 // This folder's projects with mail still in the inbox, not yet filed (`brief.js pending`'s `mail`), and
 // whether the 5-minute count is fresh: null when the folder has no mail project.
 export type NewMail = { projects: { name: string; emails: number }[]; check: 'ok' | 'stale' | 'failed' | null }
@@ -61,6 +58,6 @@ export type Run = { use: string; type: string; model: string; tokens: number | n
 
 declare module 'claude-code' {
   interface PluginState {
-    console: { todo: Shaped<Todo | null>; items: Shaped<OpenItem[] | null>; gitOpen: boolean; folded: string[]; opened: string[]; expanded: string[]; health: Shaped<Health | null>; finished: Shaped<OpenItem[]>; elsewhere: Shaped<OpenItem[] | null>; elsewhereDone: Shaped<OpenItem[]>; promptAt: number | null; runs: Shaped<Run[] | null>; connectors: Shaped<Connector[] | null>; skills: Shaped<SkillUse[] | null>; runsUnread: boolean; tab: 'main' | 'runs' | 'files'; files: Shaped<Files | null>; preview: Shaped<Preview | null>; usage: Shaped<Usage | null>; brain: Shaped<Brain | null>; live: Shaped<LiveAgent[]>; now: number; folderTag: string | null; triage: Shaped<Triage[]>; meetings: Shaped<MeetingDue[]>; newMail: Shaped<NewMail> }
+    console: { todo: Shaped<Todo | null>; items: Shaped<OpenItem[] | null>; gitOpen: boolean; folded: string[]; opened: string[]; expanded: string[]; health: Shaped<Health | null>; finished: Shaped<OpenItem[]>; elsewhere: Shaped<OpenItem[] | null>; elsewhereDone: Shaped<OpenItem[]>; promptAt: number | null; runs: Shaped<Run[] | null>; connectors: Shaped<Connector[] | null>; skills: Shaped<SkillUse[] | null>; runsUnread: boolean; tab: 'main' | 'runs' | 'files'; files: Shaped<Files | null>; preview: Shaped<Preview | null>; usage: Shaped<Usage | null>; brain: Shaped<Brain | null>; live: Shaped<LiveAgent[]>; now: number; folderTag: string | null; meetings: Shaped<MeetingDue[]>; newMail: Shaped<NewMail> }
   }
 }

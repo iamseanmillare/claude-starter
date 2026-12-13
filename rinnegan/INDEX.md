@@ -86,6 +86,7 @@ rinnegan/
 ├── done/                       <list tag>/<slug>.md: a build's approved done list until every line passes (tracked; skills/shared/done-list.md writes and deletes it, its open item closes on deletion)
 ├── node_modules/               semantic-search deps (@huggingface/transformers + onnxruntime)
 ├── package.json                npm manifest (semantic-search dependency)
+├── .npmrc                      npm setting: skip onnxruntime-node's Linux CUDA download (crashes under the tar override)
 ├── package-lock.json           dependency lock
 └── project-files-folder-standard.md   project structure reference
 ```

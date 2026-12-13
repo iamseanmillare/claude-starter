@@ -13,10 +13,11 @@
  * its age is the first `[YYYY-MM-DD](log/...)` link in it.
  *
  * Usage: node client-status.js [cwd]           prints the session-start block for that folder's client
+ *                                              (only its project's lines inside a project folder)
  *        node client-status.js --items [cwd]   prints { project, items } for Console's To-Do:
  *                                              every client's lines, each with its project card
  *                                              and `mine` when it belongs in this folder's To-Do
- * Module: require('./client-status').clientDir(cwd) / .load(dir) / .render(status, today) / .items(status, today)
+ * Module: require('./client-status').clientDir(cwd) / .load(dir, cwd?) / .render(status, today) / .items(status, today)
  */
 
 var fs = require('fs');
@@ -37,16 +38,23 @@ function clientDir(cwd) {
   return path.join(CLIENTS_DIR, rel.split(path.sep)[0]);
 }
 
-// null when the client has no status.md (no communication filed yet).
-function load(dir) {
+// A project folder answers to the `## <project>` heading that contains its name, both squeezed
+// to lowercase letters and digits with `&` read as `and` ("Bread & Butter" ↔
+// breadandbutter, "Main Site (web-seo)" ↔ web-seo).
+function squeeze(t) { return t.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, ''); }
+
+// null when the client has no status.md (no communication filed yet). Given a cwd inside a
+// project folder that a heading names, only that project's lines are kept; the client's top
+// folder, or a folder no heading names, keeps every project's.
+function load(dir, cwd) {
   var file = path.join(dir, 'context', 'status.md');
   var text;
   try { text = fs.readFileSync(file, 'utf8'); } catch (e) { return null; }
   var out = { client: path.basename(dir), file: file, todo: [], waiting: [] };
-  var project = '', label = '', kind = null;
+  var project = '', label = '', kind = null, headings = [];
   text.split('\n').forEach(function(line) {
     var h = line.match(/^##\s+(.+)/);
-    if (h) { project = h[1].trim(); label = ''; kind = null; return; }
+    if (h) { project = h[1].trim(); headings.push(project); label = ''; kind = null; return; }
     var l = line.match(/^\*\*(.+?)\*\*\s*$/);
     if (l) {
       label = l[1].trim();
@@ -59,6 +67,11 @@ function load(dir) {
     var since = b[1].match(/\[(\d{4}-\d{2}-\d{2})\]\(log\//);
     out[kind].push({ project: project, label: label, text: b[1].trim(), due: due ? due[1] : null, since: since ? since[1] : null });
   });
+  var sub = cwd ? path.relative(dir, path.resolve(cwd)).split(path.sep)[0] : '';
+  if (sub && !sub.startsWith('..')) {
+    var mine = function(it) { return squeeze(it.project).indexOf(squeeze(sub)) !== -1; };
+    if (headings.some(function(h) { return mine({ project: h }); })) { out.todo = out.todo.filter(mine); out.waiting = out.waiting.filter(mine); }
+  }
   return out;
 }
 
@@ -161,6 +174,6 @@ if (require.main === module) {
     process.stdout.write(JSON.stringify({ project: project, items: all }) + '\n');
   } else {
     var dir = clientDir(process.argv[2]);
-    if (dir) process.stdout.write(render(load(dir), localToday()));
+    if (dir) process.stdout.write(render(load(dir, process.argv[2] || process.cwd()), localToday()));
   }
 }
