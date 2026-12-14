@@ -209,15 +209,28 @@ Do NOT include:
 After writing the digest JSON, for code-change sessions, follow the shared QA-update spec:
 **`~/.claude/skills/shared/qa-update.md`**. It runs `qa-update.js --write` against `files_touched`
 to find the affected `qa/<module>.md` files (deterministically, from each module's Key Files), then
-you author the new features / decisions / limitations into them. Non-code sessions produce an empty
-affected list — nothing to do.
+you author the new features / decisions / limitations into them, then a `qa-reviewer` agent checks the
+change against the specs (its step 4). Non-code sessions produce an empty affected list — nothing to do,
+and no review.
+
+## Post-Digest: Audit Changed Instructions
+
+When `files_touched` holds a `skills/**/SKILL.md`, `skills/shared/*.md` or `agents/*.md` file, spawn one
+`instructions-auditor` agent in the foreground on those files (skill-called audits have standing approval).
+Its brief names only the files, the repo root and the transcripts folder (`~/.claude/projects`), all as
+absolute paths, since its Glob does not expand `~`. Never pass your summary of the edit.
+
+Open each proposed patch's evidence yourself, then show the user the ones that hold up as one list: file,
+old and new text, why. Apply a patch only on the user's yes; behaviour patches never go in unasked. Patches
+The user declines go in this digest's `rejected`. No instruction file touched → no audit. If the Agent tool
+is unavailable, say the audit did not run.
 
 ## Post-Digest: Memory Review
 
 Last step, after everything above (and after `--cp`'s commit when given). Run `node ~/.claude/rinnegan/review.js status`:
 
 - `not-due <date>`: nothing to do.
-- `due` or `incomplete …`: tell the user in one line that the memory review is due and starting, then invoke the `/memory-review` skill. Its agents run in the background, so this digest is already complete. First add the item that brings it back if the session closes before the sheet is approved, from `~/.claude` so it lands on the dotfiles list (it refuses a duplicate id, which is fine):
+- `due` or `incomplete …`: tell the user in one line that the memory review is due and starting, then invoke the `/memory-review` skill. This digest is already written; the review starts after it. First add the item that brings it back if the session closes before the sheet is approved, from `~/.claude` so it lands on the dotfiles list (it refuses a duplicate id, which is fine):
   `cd ~/.claude && node rinnegan/open-items.js --add memory-review-approve medium "Memory review approved and applied (run the memory review)" 'test "$(cat ~/.claude/cache/rinnegan/memory-review-due.txt 2>/dev/null)" \> "$(date +%F)"'`
   Its check passes once `review.js apply` moves the due date forward.
 - `pending <sheet> <rows>`: a sheet is waiting. Remind the user in one line with the sheet's path; start nothing.

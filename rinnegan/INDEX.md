@@ -59,6 +59,8 @@ rinnegan/
 │   ├── gate.js                 closeness-gate comparison; newer shape, adds 60 real past prompts
 │   ├── check.js                the Haiku check, scored against gate.js's graded notes
 │   ├── fixes.js                fix suggestions on failed commands: today vs local model vs Haiku
+│   ├── instructions-auditor.js the instructions-auditor agent on skill/agent files: clean, two-planted-error and repeat arms, blind grading, cost beside a session's
+│   ├── qa-reviewer.js          the qa-reviewer agent on past code+spec commits: real, planted-error and repeat arms, blind grading, cost beside a session's
 │   ├── lifecycle.js            recall exams picked by LIFE_SET (proof, decisions, dated, slots), Haiku on: one build against another on the same questions
 │   ├── cleanup.js              memory review exam: live data vs the same data with the review's applied changes undone (REVIEW_BACKUP picks the review)
 │   ├── retag.js                stricter second pass over the drafted tool labels (the ones written to the live data)

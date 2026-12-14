@@ -10,7 +10,7 @@ user_invocable: true
 
 Arguments are passed as: $ARGUMENTS
 
-Keeps memory true. Agents judge, the user decides, `rinnegan/review.js` is the only writer. **Nothing leaves memory without the user's approval** (`rinnegan/CLAUDE.md`: notes leave only by a human call). Never edit `ontology/patterns/references/solutions.json` yourself during a review.
+Keeps memory true. Agents judge, the user decides, `rinnegan/review.js` is the only writer. **Nothing leaves memory without the user's approval** (`rinnegan/CLAUDE.md`: notes leave only by a human call). Never edit the four data files (`rinnegan/patterns.json`, `ontology.json`, `references.json`, `solutions.json`) yourself during a review.
 
 `--full` reviews every live entry. Without it, `review.js collect` takes the entries added or changed since the last review plus the most shown, and does a full review when no review is on record.
 
@@ -36,7 +36,7 @@ Spawn one `memory-verifier` agent per batch file, **all in one message** so they
 
 As each agent returns, save its fenced `json` block **verbatim** with the Write tool to `~/.claude/cache/rinnegan/review/verdicts/NN.json` (same `NN` as its batch). Do not edit a verdict, add one, or fill in for a missing one.
 
-When every batch has a file, run `node ~/.claude/rinnegan/review.js flagged`. If it exits 1 it names each problem by file and key: re-run only those batches with a fresh agent, adding the problem lines to the brief, and save over the old file. A batch that fails twice: stop and tell the user which batch and why.
+When every batch has a file, run `node ~/.claude/rinnegan/review.js flagged`. If it exits 1 it names each problem by key, and by file when the fault is inside one file (a missing verdict or a duplicate clash names keys only; find their batch in `batches/`): re-run only those batches with a fresh agent, adding the problem lines to the brief, and save over the old file. A batch that fails twice: stop and tell the user which batch and why.
 
 ## Step 3: Second opinion (parallel, read-only)
 
@@ -44,13 +44,13 @@ When every batch has a file, run `node ~/.claude/rinnegan/review.js flagged`. If
 
 ## Step 4: Sheet
 
-`node ~/.claude/rinnegan/review.js sheet`. On exit 1, fix as in step 2 (re-run only the named check batches). It writes `~/.claude/cache/rinnegan/review/sheet.md`. Show the user the outcome table from the top of the sheet and the sheet's path, and ask for the decision: "approve all", "approve all except 3, 7", or "also 12" to add a row the agents disagreed on.
+`node ~/.claude/rinnegan/review.js sheet`. On exit 1, re-run each batch holding a named key (check batches for "Checks need fixing", verdict batches for "Verdicts need fixing"), whole, with a fresh agent, and save its reply over the old file. Never ask the earlier agent for a missing row and never merge rows into a saved file. It writes `~/.claude/cache/rinnegan/review/sheet.md`. Show the user the outcome table from the top of the sheet and the sheet's path, and ask for the decision: "approve all", "approve all except 3, 7", or "also 12" to add a row the agents disagreed on.
 
 If the session is ending before the user answers, leave it: the sheet waits, and the open item `/digest` added brings it back.
 
 ## Step 5: Apply (only on the user's words)
 
-Turn the reply into flags: rows they exclude → `--skip 3,7`; disagreed rows they add → `--also 12`. Run `node ~/.claude/rinnegan/review.js apply <flags> --dry-run` and check that it lists exactly what they approved. Then run it without `--dry-run`. It backs up the four data files to `~/.claude/backups/rinnegan-pre-review-<date>/` with a verbatim record of every change, applies them, rebuilds the index, checks that the index and `lint.js` agree, sets the next due date, and clears the review folder. If any step after the first write fails, it puts all four files back from the backup and exits 1 with the cause; the sheet stays pending. Tell the user the cause; do not retry more than once without them.
+Turn the reply into flags: rows they exclude → `--skip 3,7`; disagreed rows they add → `--also 12`. Run `node ~/.claude/rinnegan/review.js apply <flags> --dry-run` and check that it lists exactly what they approved. Then run it without `--dry-run`. It backs up the four data files to `~/.claude/backups/rinnegan-pre-review-<date>/` with a verbatim record of every change, applies them, rebuilds the index, checks the index shows archived entries as retired and deleted ones gone and that `lint.js` errors did not rise, sets the next due date, and clears the review folder. If any step after the first write fails, it puts all four files back from the backup and exits 1 with the cause; the sheet stays pending. Tell the user the cause; do not retry more than once without them.
 
 Report: how many entries were archived, corrected and deleted, any rows skipped with the reason (`changed since the review read it` means another session edited the entry; it is reviewed next time), and the backup path.
 

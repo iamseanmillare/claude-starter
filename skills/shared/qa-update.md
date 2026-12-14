@@ -124,6 +124,25 @@ For each `unmapped:` file, decide which module it belongs to and add it to that 
 Files** section (path + one-line purpose). This is what makes the map self-heal — next session the
 file maps automatically. Leave pure top-level docs (README, INDEX) unmapped.
 
+## 4. Have the change reviewed
+
+Only when step 1 printed a non-empty `affected` list. Spawn one `qa-reviewer` agent in the
+foreground (skill-called reviews have standing approval). Its brief names only the project root and
+the change: the uncommitted diff, plus `<first commit this session>^..HEAD` if the session already
+committed. Never pass your summary of the change or what you expect it to find; an unanchored read is
+the point of the step.
+
+For each finding, open its `file:line` yourself before acting on it:
+
+- **Confirmed spec drift or a broken spec rule** (`qa/INDEX.md`): fix the `qa/` line now.
+- **Confirmed code defect** in this session's own change: fix it if the fix is small and the user
+  already asked for that code; otherwise add it to the open-items list (`open-items.js --add`, with
+  a `check`).
+- **Not confirmed**: drop it. Nothing records it.
+
+Tell the user in one line what the review found and what was fixed or filed. If the Agent tool is
+unavailable, say the review did not run; never review inline in its place.
+
 ## Notes
 
 - Keep entries concise; this file is read during `/code-review` to flag regressions, so noise costs.
