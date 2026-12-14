@@ -86,7 +86,7 @@ Quick-reference for finding files, paths, and entry points. Read this instead of
 ```
 
 CC-runtime dirs (not tracked, managed by Claude Code):
-`backups/ bridge-spawn/ cache/ daemon/ debug/ dev-mods/ downloads/ feedback/ file-history/ ide/ image-cache/ jobs/ logs/ paste-cache/ plans/ plugins/ projects/ remote/ session-env/ sessions/ shell-snapshots/ state/ tasks/ telemetry/ todos/ uploads/ usage-data/` + `daemon.*` `daemon*.log` `*.synced-at` `mcp-refresh-*.lock*` + `*.json` runtime caches.
+`backups/ bridge-spawn/ cache/ daemon/ debug/ dev-mods/ downloads/ feedback/ file-history/ ide/ image-cache/ jobs/ logs/ paste-cache/ plans/ plugins/ projects/ remote/ rm-guard/ session-env/ sessions/ shell-snapshots/ state/ tasks/ telemetry/ todos/ uploads/ usage-data/ skills/.trash/` + `daemon.*` `daemon*.log` `*.synced-at` `mcp-refresh-*.lock*` + `*.json` runtime caches.
 
 ## Hook Chain
 

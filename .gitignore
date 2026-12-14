@@ -58,6 +58,10 @@ usage-data/
 # carries an identity hash — neither is authored here and neither belongs in a commit
 skills/synced/
 policy-limits.json.stamp.json
+# skills/.trash/ holds bundled-skill copies Claude Code parks when it updates them;
+# rm-guard/ is its rm stand-in for hosted sessions (src/utils/shell/rmGuard.ts). It rebuilds both
+skills/.trash/
+rm-guard/
 policy-limits.json.signature*.json
 remote-settings.json.signature*.json
 vscode/.claude.code-workspace
