@@ -142,7 +142,7 @@ function collectDirectoryMap() {
       // Skills subdirectories (nested under skills/)
       if (/[├└]──\s+skills\//.test(line)) { inSkills = true; continue; }
       if (inSkills) {
-        const m = line.match(/[├└]──\s+([\w-]+)\//);
+        const m = line.match(/[├└]──\s+([\w.-]+)\//); // dots allowed: Claude Code's skills/.trash/ is listed in the tree
         if (m) {
           documentedSkills.add(m[1]);
           if (line.includes('└──')) inSkills = false;

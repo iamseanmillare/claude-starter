@@ -69,7 +69,8 @@ Quick-reference for finding files, paths, and entry points. Read this instead of
 │   ├── shared/qa-update.md             shared QA-authoring spec (read inline by /digest)
 │   ├── shared/freshness-preflight.md   shared Step-0 preflight (read by digest, commit-push)
 │   ├── shared/done-list.md             done list for a build over 50 lines (CLAUDE.md, Code changes): lines drafted into the plan, saved in rinnegan/done/, checked by done-checker, written into qa/ on PASS
-│   └── synced/                      Claude Code's vendored copy of the bundled skills, keyed to the account — gitignored, not authored here. Every hand-written skill is a sibling of it, never inside it
+│   ├── synced/                      Claude Code's vendored copy of the bundled skills, keyed to the account — gitignored, not authored here. Every hand-written skill is a sibling of it, never inside it
+│   └── .trash/                      bundled-skill copies Claude Code parks when it updates them — gitignored, rebuilt by Claude Code
 ├── qa/                                 per-module QA specs (Key Files / Features / Decisions / Limitations)
 │   ├── INDEX.md                        module list + how qa-update.js maps changed files
 │   ├── <module>.md                     one per module — the list lives in qa/INDEX.md (verified against disk by scripts/audit/audit-collect.js)
@@ -86,7 +87,7 @@ Quick-reference for finding files, paths, and entry points. Read this instead of
 ```
 
 CC-runtime dirs (not tracked, managed by Claude Code):
-`backups/ bridge-spawn/ cache/ daemon/ debug/ dev-mods/ downloads/ feedback/ file-history/ ide/ image-cache/ jobs/ logs/ paste-cache/ plans/ plugins/ projects/ remote/ rm-guard/ session-env/ sessions/ shell-snapshots/ state/ tasks/ telemetry/ todos/ uploads/ usage-data/ skills/.trash/` + `daemon.*` `daemon*.log` `*.synced-at` `mcp-refresh-*.lock*` + `*.json` runtime caches.
+`backups/ bridge-spawn/ cache/ daemon/ debug/ dev-mods/ downloads/ feedback/ file-history/ ide/ image-cache/ jobs/ logs/ paste-cache/ plans/ plugins/ projects/ remote/ rm-guard/ session-env/ sessions/ shell-snapshots/ state/ tasks/ telemetry/ todos/ uploads/ usage-data/` + `daemon.*` `daemon*.log` `*.synced-at` `mcp-refresh-*.lock*` + `*.json` runtime caches.
 
 ## Hook Chain
 
