@@ -26,6 +26,7 @@ const cases = [
   ['Windows backslash path block', { tool_input: { command: 'Get-Content C:\\Users\\alex\\.claude\\settings.json' } }, 2],
   ['invalid JSON blocks', '{', 2],
   ['missing command blocks', { tool_input: {} }, 2],
+  ['ssh to another host blocked', { tool_input: { command: 'ssh 1.2.3.4' } }, 2],
 
   // --- $null redirect: a Bash-tool-only rule. All redirect shapes, since the pattern is
   //     `(?:[0-9]|&)?>>?\s*\$null\b` and only `2>` was covered before.

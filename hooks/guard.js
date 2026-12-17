@@ -52,6 +52,11 @@ const DANGEROUS_PATTERNS = [
   String.raw`wget\s+.*--post`,
   String.raw`scp\s+`,
   String.raw`rsync\s+`,
+  // Every ssh is blocked: a session that can reach another machine can run anything there,
+  // and none of the guards on this one would see it. Use the other machine's own Claude
+  // instead. OpenSSH also reads options after the host (`-o ProxyCommand=`, `-J`, `-L`),
+  // so no allowed-host form is safe to add without its own tests.
+  // scp and rsync, above, are blocked for the same reason.
   String.raw`ssh\s+`,
   // Anchored to a command position like `powershell` below: `(^|\s)nc\s+` matched the
   // word anywhere, so prose ("harmless nc string", commit messages) self-blocked, while
