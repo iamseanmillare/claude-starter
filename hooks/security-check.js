@@ -28,7 +28,7 @@ const OSV_BATCH = 1000;             // OSV querybatch limit
 const SEVERE = new Set(['CRITICAL', 'HIGH']);
 const PROJECT_DEPTH = 4;            // ~/projects/<p>/<sub>/<sub>: nested apps such as app/ or tools/x/
 const UPDATES_STALE_DAYS = 3;       // automatic Ubuntu updates silent this long raise an alert
-// CISA entries checked by hand and found not to apply here: CVE -> why. Each stays muted for good.
+// CISA entries checked by hand and found not to apply here, or fixed in every installed copy: CVE -> why. Each stays muted for good.
 const CLEARED = new Map([]);
 // Tools on this server and the laptop. Matched against CISA's vendorProject + product.
 const WATCH = /node\.?js|next\.?js|vercel|supabase|microsoft windows|\bgit\b|github|chrom(e|ium)|visual studio code|\bnpm\b|anthropic|claude|linux kernel|ubuntu|canonical|openssh|openssl|\bsudo\b|tailscale|tmux|django|python|postgres/i;

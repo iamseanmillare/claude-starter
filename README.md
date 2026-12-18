@@ -18,7 +18,7 @@ https://github.com/user-attachments/assets/32fa3ea0-d288-4703-b909-f862a835efa1
 ## Contents
 
 1. [Before you start](#before-you-start)
-2. [How Claude remembers (Rinnegan)](#how-claude-remembers-rinnegan)
+2. [How Claude remembers (Rinnegan)](#how-claude-remembers-rinnegan) and [how well it works](#how-well-recall-works-measured)
 3. [Install](#install-about-15-minutes): three installers, your own copy, Claude does the rest
 4. [Check everything works](#part-4-check-everything-works-about-10-minutes) before real work
 5. [Everyday use](#everyday-use): a normal session, your first week, all the commands
@@ -62,6 +62,26 @@ What to expect along the way:
 note into every session. This setup switches it off (`"autoMemoryEnabled": false` in
 `~/.claude/settings.json`) so the two never compete, and the [setup check](#part-4-check-everything-works-about-10-minutes)
 confirms it. Leave it off.
+
+### How well recall works (measured)
+
+Each change to how Claude recalls notes was tested before it shipped. Saved fixes were turned into
+questions with a known right answer. Claude answered each question with and without the change, in
+separate runs, and a second model graded the answers without knowing which version wrote them.
+Running the same version twice set the noise floor, so a difference of a few questions was not
+counted as a result.
+
+| Change | What was measured | Before → after |
+|---|---|---|
+| Stop following links between notes (Sept 2026) | The right saved fix reached Claude, of 48 questions | 23 → 35 |
+| A meaning check on word matches (Sept 2026) | Notes shown on real prompts that were no use | 60% → 23% |
+| A small, fast Claude model (Haiku) picks what is shown (Oct 2026) | Useless notes on 56 real prompts | 41 → about 12 |
+| Haiku picks the saved fix shown after a failed command (Oct 2026) | Wrong fixes shown, replaying 72 past failures | 44 → 0 |
+| The weekly review archives outdated notes (Nov 2026) | Answers that leaned on outdated advice, of 46 | 29 → 6 |
+
+These were measured on the author's own setup, with months of notes in it. Yours starts empty, so
+your numbers will differ, and the first few days there is little to recall at all. The test scripts
+are not part of this starter: they cost real usage to run and read the author's private notes.
 
 Want the details? Read the [full Rinnegan guide](rinnegan/README.md).
 
