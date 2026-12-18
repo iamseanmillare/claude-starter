@@ -65,11 +65,13 @@ confirms it. Leave it off.
 
 ### How well recall works (measured)
 
-Each change to how Claude recalls notes was tested before it shipped. Saved fixes were turned into
-questions with a known right answer. Claude answered each question with and without the change, in
-separate runs, and a second model graded the answers without knowing which version wrote them.
-Running the same version twice set the noise floor, so a difference of a few questions was not
-counted as a result.
+Each change to how Claude recalls notes was tested with and without the change before it shipped,
+in three ways. **Known-answer questions:** saved fixes were turned into questions with a right
+answer, Claude answered them in separate runs, and a second model graded the answers without knowing
+which version wrote them. **Real prompts:** past prompts were replayed, and the notes each version
+showed were graded as useful or not. **Replayed failures:** past failed commands were run back
+through the fix picker. Running the same version twice set the noise floor, so a difference of a few
+questions was not counted as a result.
 
 | Change | What was measured | Before → after |
 |---|---|---|
@@ -77,7 +79,7 @@ counted as a result.
 | A meaning check on word matches (Sept 2026) | Notes shown on real prompts that were no use | 60% → 23% |
 | A small, fast Claude model (Haiku) picks what is shown (Oct 2026) | Useless notes on 56 real prompts | 41 → about 12 |
 | Haiku picks the saved fix shown after a failed command (Oct 2026) | Wrong fixes shown, replaying 72 past failures | 44 → 0 |
-| The weekly review archives outdated notes (Nov 2026) | Answers that leaned on outdated advice, of 46 | 29 → 6 |
+| The weekly review archives outdated notes (Nov 2026) | Answers that leaned on outdated advice, of 46 questions about the archived topics | 29 → 6 |
 
 These were measured on the author's own setup, with months of notes in it. Yours starts empty, so
 your numbers will differ, and the first few days there is little to recall at all. The test scripts
