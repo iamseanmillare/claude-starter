@@ -1,0 +1,32 @@
+name: Fixed it
+description: Something in the setup failed and your Claude fixed it. Sharing the fix helps the next person.
+title: "[Fixed it] "
+body:
+  - type: markdown
+    attributes:
+      value: Your Claude fills this in with /report-problem and removes personal details first. Read it before you submit. The setup's author reviews every fix before it is shared with anyone.
+  - type: textarea
+    id: what
+    attributes:
+      label: What you were doing
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: The error
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: What fixed it
+      description: The exact change (the file and what changed in it) or the command that fixed it, and why it worked
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Setup version and computer
+      description: The setup's last commit and the operating system, for example "a1b2c3d, Windows 11"

@@ -277,7 +277,9 @@ repo for it.
 
 Whoever set this up for you may improve the starter later. **You decide** whether to take an update. Nothing changes on its own.
 
-To check for one, paste this into the Code tab:
+**You are told when one is waiting.** Once a day, in the background, your setup checks the starter for new changes. When there are some, the Console panel and the note at the start of a session say so, for example *Setup update: 2 setup changes waiting (newest: "...") - say "update my setup"*. Say that, and Claude explains the update in plain words and merges it only if you say yes. The note goes away once you have taken it.
+
+To check by hand, paste this into the Code tab:
 
 ```text
 Check whether the starter repo has updates for my Claude setup. Follow UPDATE.md in
@@ -303,6 +305,8 @@ First, paste the error into the Code tab and say: *"This came up, what does it m
 | A command is "BLOCKED" | A safety guard stopped it. Ask Claude why, and for a safer way to do the same thing. |
 | `/commit-push` asks for your name and email, or GitHub asks you to sign in | Normal the first time. Give the name and email you want on your saves, and sign in to GitHub in the browser window that opens. |
 | Something still seems broken | Run the [after-install check](#part-4-check-everything-works-about-10-minutes) again: its report names what failed |
+
+**Tell the setup's author.** When a file of the setup itself fails, Claude says so and suggests `/report-problem`. Type it, whether Claude fixed the problem or not. Claude writes a short report (what you were doing, the error, and the fix if it found one), removes your name, folders, passwords and client names, and shows you the exact text. Nothing is sent unless you say yes: then it gives you a link to a ready-filled report on the starter's GitHub page, and you press **Submit**. Reports there are public, so read it first. The author checks every report, and fixes reach everyone through an update. When a known fix exists for an error you hit, Claude shows it to you straight away.
 
 The installer's backup (`~/.claude/starter-backup-<date>`) holds everything it moved, so nothing you had is lost.
 

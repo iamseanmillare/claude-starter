@@ -227,6 +227,17 @@ else
     done <<< "$(node "$SEC_CHECK" --alerts 2>/dev/null)"
 fi
 
+# ── Setup update (starter installs) ───────────────────────
+# update-check.js counts HEAD..upstream from local refs and starts its own detached daily fetch;
+# with no `upstream` remote (the owner's own setup) it prints nothing. Runs on every source,
+# compact included, for the same reason as the security lines above.
+UPD_CHECK="$HOME/.claude/scripts/update-check.js"
+if [ -f "$UPD_CHECK" ]; then
+    while IFS= read -r uline; do
+        [ -n "$uline" ] && notifications+=("$uline")
+    done <<< "$(node "$UPD_CHECK" --alerts 2>/dev/null)"
+fi
+
 # ── Dedup: suppress if alerts unchanged within 6h ─────────
 SEEN_HASH="$CACHE_DIR/last-seen-hash.txt"
 if [ ${#notifications[@]} -gt 0 ]; then

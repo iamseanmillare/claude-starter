@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Run by post-failure.sh (PostToolUseFailure): prints the solutions.json fixes that match the error;
+// Run by post-failure.sh (PostToolUseFailure): prints the solutions.json and shared-fixes.json fixes that match the error;
 // spiral-check.js fail-increment sends that stdout to the model in its one additionalContext envelope.
 
 var fs = require('fs');
@@ -7,6 +7,7 @@ var path = require('path');
 
 var home = require('os').homedir();
 var solutionsFile = path.join(home, '.claude', 'rinnegan', 'solutions.json');
+var sharedFile = path.join(home, '.claude', 'rinnegan', 'shared-fixes.json');
 var atomicWrite = require(path.join(home, '.claude', 'rinnegan', 'shared', 'atomic-write'));
 var detectProject = require(path.join(home, '.claude', 'rinnegan', 'shared', 'detect-project'));
 var _detectTech = require(path.join(home, '.claude', 'rinnegan', 'shared', 'detect-tech'));
@@ -36,14 +37,25 @@ var error = (d.error || '').trim();
 if (!error) process.exit(0);
 var command = String((d.tool_input && d.tool_input.command) || '');
 
-var solutionsRaw;
-try {
-  solutionsRaw = JSON.parse(fs.readFileSync(solutionsFile, 'utf8'));
-} catch (e) { process.exit(0); }
-var solutions = solutionsRaw.solutions || {};
+// The user's own fixes, then the setup's shared ones (rinnegan/shared-fixes.json: shipped by the
+// starter, added to only by its author). Shared keys carry a 'shared:' prefix, so they never collide
+// with the user's own and are never written back: that file is tracked and stays as shipped.
+function readSolutions(file) { try { return JSON.parse(fs.readFileSync(file, 'utf8')).solutions || {}; } catch (e) { return {}; } }
+var solutions = readSolutions(solutionsFile);
+var hasShared = fs.existsSync(sharedFile);
+var sharedSols = hasShared ? readSolutions(sharedFile) : {};
+Object.keys(sharedSols).forEach(function(k) { solutions['shared:' + k] = sharedSols[k]; });
+
+// Only where the shared file exists (a starter install): a failure naming the setup's own files gets
+// one line pointing at /report-problem, which writes a report the user reads before anything is sent.
+var SETUP_PATH = /\.claude[\\/](hooks|skills|scripts|rinnegan|mods|git-hooks|agents)[\\/]|\.claude[\\/]settings\.json|\binstall\.js\b/i;
+var NUDGE = hasShared && SETUP_PATH.test(command + '\n' + error)
+  ? "[setup] This failure is in the setup's own files. Once it is fixed, or if it stays broken, /report-problem can write a report for the setup's author (the user reads it before anything is sent)."
+  : '';
+function finish(lines) { if (NUDGE) lines.push(NUDGE); if (lines.length) console.log(lines.join('\n')); }
 
 var keys = Object.keys(solutions);
-if (keys.length === 0) process.exit(0);
+if (keys.length === 0) { finish([]); process.exit(0); }
 
 var projectTag = detectProject();
 var techStack = _detectTech().tech || [];
@@ -80,7 +92,7 @@ for (var i = 0; i < keys.length; i++) {
   matches.push({ key: keys[i], sol: sol, score: score });
 }
 
-if (matches.length === 0) process.exit(0);
+if (matches.length === 0) { finish([]); process.exit(0); }
 
 matches.sort(function(a, b) { return b.score - a.score; });
 
@@ -114,7 +126,7 @@ function haikuCheck() {
 
 var shown = (HAIKU_CHECK && haikuCheck()) || matches;
 shown = shown.slice(0, SHOW_MAX);
-if (shown.length === 0) process.exit(0); // Haiku judged that no saved fix applies
+if (shown.length === 0) { finish([]); process.exit(0); } // Haiku judged that no saved fix applies
 
 // Output
 var output = [];
@@ -122,20 +134,22 @@ for (var m = 0; m < shown.length; m++) {
   var entry = shown[m];
   // `proof` says how the fix was shown to work (/digest writes it). Most fixes were never checked,
   // so the rare checked one is labelled; an unlabelled fix is a lead to verify.
-  var line = '[solution:' + entry.key + '] ' + (typeof entry.sol.proof === 'string' && entry.sol.proof.trim() ? '[proven] ' : '') + entry.sol.fix;
+  var label = entry.key.indexOf('shared:') === 0 ? '[' + entry.key + '] ' : '[solution:' + entry.key + '] ';
+  var line = label + (typeof entry.sol.proof === 'string' && entry.sol.proof.trim() ? '[proven] ' : '') + entry.sol.fix;
   if (entry.sol.root_cause) line += ' (cause: ' + entry.sol.root_cause + ')';
   output.push(line);
 }
 
-console.log(output.join('\n'));
+finish(output);
 
 // Increment hits on a fresh read, not on solutionsRaw: that copy predates the Haiku wait, and
 // writing it back would erase a fix /digest saved during the wait.
 var today = new Date().toISOString().slice(0, 10);
-try {
+var own = shown.filter(function(m) { return m.key.indexOf('shared:') !== 0; });
+if (own.length) try {
   var data = JSON.parse(fs.readFileSync(solutionsFile, 'utf8'));
-  for (var h = 0; h < shown.length; h++) {
-    var k = shown[h].key;
+  for (var h = 0; h < own.length; h++) {
+    var k = own[h].key;
     if (data.solutions[k]) {
       data.solutions[k]._hits = (data.solutions[k]._hits || 0) + 1;
       data.solutions[k]._last_hit = today;

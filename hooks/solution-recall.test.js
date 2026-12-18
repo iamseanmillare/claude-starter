@@ -142,6 +142,48 @@ check('a shown fix with a proof is labelled [proven]; one without is not', () =>
   eq(shownKeys(out), 's_column,s_table', 'shown keys still parse');
 });
 
+// shared-fixes.json: the starter's fixes for the setup itself, shown as [shared:<key>], never written.
+function recallWith(command, error, envExtra) {
+  const r = spawnSync(process.execPath, [path.join(HOOKS, 'solution-recall.js')], {
+    input: JSON.stringify({ tool_name: 'Bash', tool_input: { command }, error }), encoding: 'utf8', cwd: SANDBOX,
+    env: Object.assign({}, process.env, { USERPROFILE: SANDBOX, HOME: SANDBOX, RINNEGAN_HAIKU_CMD: STUB, RINNEGAN_HAIKU_CHECK: '0' }, envExtra || {}),
+  });
+  return (r.stdout || '').trim();
+}
+const SHARED = path.join(RD, 'shared-fixes.json');
+const shareFixes = (sols) => fs.writeFileSync(SHARED, JSON.stringify({ _meta: {}, solutions: sols }, null, 2));
+const NUDGE = '/report-problem';
+
+check('a shared fix that matches is shown as [shared:<key>] and the shared file is not rewritten', () => {
+  fs.rmSync(path.join(RD, 'solutions.json'));
+  shareFixes({ npm_enoent: { fix: 'install Node 22 first', root_cause: 'npm not on PATH', error_signature: ['npm: command not found'] } });
+  const before = fs.readFileSync(SHARED);
+  const out = recallWith('npm install', 'bash: npm: command not found');
+  if (!out.startsWith('[shared:npm_enoent] install Node 22 first')) throw new Error('got ' + JSON.stringify(out));
+  if (Buffer.compare(fs.readFileSync(SHARED), before) !== 0) throw new Error('shared-fixes.json was rewritten');
+  if (fs.existsSync(path.join(RD, 'solutions.json'))) throw new Error('a solutions.json was created');
+});
+
+check('without shared-fixes.json a failure in a setup file prints no report line', () => {
+  const out = recallWith('node ~/.claude/hooks/x.js', 'Error: Cannot find module ~/.claude/hooks/x.js');
+  if (out.indexOf(NUDGE) >= 0) throw new Error('nudge shown with no shared file: ' + out);
+});
+
+check('with shared-fixes.json a setup-file failure prints the report line once; a project failure prints none', () => {
+  shareFixes({});
+  const setup = recallWith('node ~/.claude/hooks/x.js', 'Error: Cannot find module C:\\Users\\a\\.claude\\hooks\\x.js');
+  eq(setup.split(NUDGE).length - 1, 1, 'report lines for a setup failure');
+  const own = recallWith('node ~/projects/app/b.js', 'Error: Cannot find module ~/projects/app/b.js');
+  eq(own, '', 'output for a project failure');
+});
+
+check('the report line follows the saved fixes when both show', () => {
+  shareFixes({});
+  const out = recallWith('psql -f ~/.claude/scripts/q.sql', ERROR);
+  const lines = out.split('\n');
+  if (!lines[0].startsWith('[solution:') || lines[lines.length - 1].indexOf(NUDGE) < 0) throw new Error('got ' + JSON.stringify(out));
+});
+
 fs.rmSync(SANDBOX, { recursive: true, force: true });
 console.log(failed ? '\nFAILED' : '\nAll solution-recall tests passed');
 process.exit(failed ? 1 : 0);

@@ -1,0 +1,29 @@
+name: Need help
+description: Something in the setup failed and you could not fix it.
+title: "[Need help] "
+body:
+  - type: markdown
+    attributes:
+      value: Your Claude fills this in with /report-problem and removes personal details first. Read it before you submit.
+  - type: textarea
+    id: what
+    attributes:
+      label: What you were doing
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: The error
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What Claude tried
+  - type: input
+    id: setup
+    attributes:
+      label: Setup version and computer
+      description: The setup's last commit and the operating system, for example "a1b2c3d, Windows 11"

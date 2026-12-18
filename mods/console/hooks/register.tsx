@@ -59,11 +59,13 @@ const PRIORITIES = [
 const asPriority = (p: unknown): Priority => (PRIORITIES.some(x => x.id === p) ? (p as Priority) : 'medium')
 
 // Session-start alert lines (hooks/session-notify.sh writes them to session-alerts.json),
-// grouped by prefix: preflight (smoke test, hook syntax, guard coverage), security, and the rest
+// grouped by prefix: preflight (smoke test, hook syntax, guard coverage), security, a setup update
+// waiting (scripts/update-check.js), and the rest
 // (the memory review reminder) as Other. Uncommitted is left out: Git changes shows it.
 const KINDS: { kind: string; label: string; color: string; test: (a: string) => boolean }[] = [
   { kind: 'preflight', label: 'Preflight', color: 'M', test: a => a.startsWith('HEALTH:') || /^(Hook syntax|Unguarded hooks|Stale SELF_MOD)/.test(a) },
   { kind: 'security', label: 'Security', color: 'D', test: a => a.startsWith('SECURITY:') },
+  { kind: 'update', label: 'Update', color: 'A', test: a => a.startsWith('UPDATE:') },
   { kind: 'other', label: 'Other', color: 'G', test: () => true },
 ]
 const ANSI = /\x1b\[[0-9;]*m/g
@@ -249,6 +251,11 @@ async function checkHealth($: EngineInterface): Promise<Health> {
   const sec = await $.process.run(['node', `${home}/.claude/hooks/security-check.js`, '--alerts'], { timeoutMs: 10_000 }).catch(() => null)
   if (sec?.exitCode === 0) {
     lines = [...lines.filter(a => !a.startsWith('SECURITY:')), ...sec.stdout.split('\n').filter(a => a.startsWith('SECURITY:'))]
+  }
+  // The update line is read live too, so it clears as soon as the user merges the update.
+  const upd = await $.process.run(['node', `${home}/.claude/scripts/update-check.js`, '--alerts'], { timeoutMs: 10_000 }).catch(() => null)
+  if (upd?.exitCode === 0) {
+    lines = [...lines.filter(a => !a.startsWith('UPDATE:')), ...upd.stdout.split('\n').filter(a => a.startsWith('UPDATE:'))]
   }
   const alerts: Alert[] = lines
     .filter(a => !a.startsWith('Uncommitted:'))
@@ -669,16 +676,18 @@ async function checked($: EngineInterface, list: (OpenItem & { check?: unknown }
 
 // Each current Health problem as a live to-do: never saved; once it clears, refresh moves it to finished.
 // A guard crash, security and a failed recall are critical; Systems and preflight high.
-const ALERT_PRIORITY: Record<string, Priority> = { security: 'critical', preflight: 'high', other: 'medium' }
+const ALERT_PRIORITY: Record<string, Priority> = { security: 'critical', preflight: 'high', update: 'low', other: 'medium' }
 function healthItems(h: Health | null): OpenItem[] {
   if (!h) return []
-  const item = (id: string, text: string, priority: Priority): OpenItem => ({ id: `health-${id}`, text: `Investigate: ${text}`, state: 'todo', priority, health: true })
+  const item = (id: string, text: string, priority: Priority, verb = 'Investigate'): OpenItem => ({ id: `health-${id}`, text: `${verb}: ${text}`, state: 'todo', priority, health: true })
   const out: OpenItem[] = []
   h.crashes.forEach(c => out.push(item(`crash-${c.hook}`, crashText(c), 'critical')))
   if (h.recall === 'failed') out.push(item('recall', 'rinnegan recall failed on the last prompt', 'critical'))
   if (h.gate) out.push(item('recall-gate', `rinnegan recall fell back to the closeness gate on the last ${GATE_RUN} prompts (Haiku check not answering)`, 'high'))
   if (!systemsOk(h.systems)) out.push(item('systems', h.systems!.replace(' | ', ' · '), 'high'))
-  h.alerts.forEach(a => out.push(item(`${a.kind}-${a.text}`, a.text.replace(/^(SECURITY|HEALTH): /, ''), ALERT_PRIORITY[a.kind] ?? 'medium')))
+  h.alerts.forEach(a => out.push(a.kind === 'update'
+    ? item('update', a.text.replace(/^UPDATE: /, ''), 'low', 'Setup update')
+    : item(`${a.kind}-${a.text}`, a.text.replace(/^(SECURITY|HEALTH): /, ''), ALERT_PRIORITY[a.kind] ?? 'medium')))
   return out
 }
 
@@ -1053,7 +1062,7 @@ export const register: Register = on => {
     const line = (text: string, color: string | undefined) => (
       <Box flexDirection="row" alignItems="center" gap={1}>
         {dot(color)}
-        <Text wrap="wrap">{text.replace(/^(SECURITY|HEALTH): /, '')}</Text>
+        <Text wrap="wrap">{text.replace(/^(SECURITY|HEALTH|UPDATE): /, '')}</Text>
       </Box>
     )
     const card = (id: string, label: string, color: string, rows: RenderChildren[]) => {

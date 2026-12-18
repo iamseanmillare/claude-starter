@@ -1,0 +1,7 @@
+{
+  "_meta": {
+    "description": "Fixes for problems with this setup itself, shared with everyone who installs it. Added only by the setup's author after reviewing a problem report; updates bring new ones. When a command fails, the saved-fix lookup checks these beside your own fixes. Your own notes never go here.",
+    "updated": "2026-12-18"
+  },
+  "solutions": {}
+}

@@ -41,6 +41,7 @@ Quick-reference for finding files, paths, and entry points. Read this instead of
 │       └── anti-patterns.md          advice text for the loops spiral-check.js detects (one entry per getAdvice id)
 ├── scripts/                            utility scripts
 │   ├── safe-install.sh                 pre/post install validator
+│   ├── update-check.js                 starter installs: UPDATE: line when the upstream starter is ahead (local refs; detached daily fetch into cache/update-check/); read by session-notify.sh and Console; + its .test.js
 │   ├── thumb/                          image shrinker for Console's Files tab: thumb.js (sharp, pinned in package.json; `npm install` here after a fresh clone)
 │   └── audit/                          audit + wiring tools (no skill front-end; called by hooks and by hand)
 │       ├── audit-collect.js            directory-map + call-graph + citation collector (spawned by git-hooks/qa-checks.js on ~/.claude commits)

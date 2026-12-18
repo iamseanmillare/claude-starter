@@ -1,8 +1,8 @@
 {
   "_meta": {
     "description": "Accepted call-graph findings AND execution edges. Regenerate with: node call-graph.js --baseline",
-    "updated": "2026-11-15",
-    "count": 22,
+    "updated": "2026-12-18",
+    "count": 24,
     "note": "no-caller findings are excluded by design — see writeBaseline()"
   },
   "accepted": [
@@ -27,7 +27,9 @@
     "multi-mechanism|rinnegan/reactive.js||require,shell,spawn",
     "multi-mechanism|rinnegan/review.js||require,spawn",
     "multi-mechanism|rinnegan/semantic.js||require,spawn",
-    "multi-mechanism|rinnegan/sync-projects.js||shell,spawn"
+    "multi-mechanism|rinnegan/sync-projects.js||shell,spawn",
+    "multi-mechanism|scripts/starter/export.js||require,spawn",
+    "multi-mechanism|scripts/update-check.js||shell,spawn"
   ],
   "acceptedEdges": [
     "git-hooks/pre-commit -> git-hooks/qa-checks.js [shell]",
@@ -55,6 +57,7 @@
     "hooks/session-notify.sh -> hooks/guard-self-coverage.js [shell]",
     "hooks/session-notify.sh -> hooks/security-check.js [shell]",
     "hooks/session-notify.sh -> scripts/audit/smoke.js [shell]",
+    "hooks/session-notify.sh -> scripts/update-check.js [shell]",
     "hooks/solution-recall.test.js -> hooks/solution-recall.js [spawn]",
     "hooks/spec-reminder.test.js -> hooks/spec-reminder.js [spawn]",
     "hooks/statusline-router.sh -> hooks/statusline.js [shell]",
@@ -137,6 +140,10 @@
     "scripts/audit/smoke.js -> rinnegan/qa-update.js [spawn]",
     "scripts/audit/smoke.js -> rinnegan/reactive.js [spawn]",
     "scripts/audit/smoke.js -> scripts/audit/model-alias.js [require]",
+    "scripts/starter/files/scripts/report-clean.test.js -> scripts/starter/files/scripts/report-clean.js [spawn]",
+    "scripts/starter/publish.js -> scripts/starter/export.js [require]",
+    "scripts/starter/publish.js -> scripts/starter/export.js [spawn]",
+    "scripts/update-check.test.js -> scripts/update-check.js [spawn]",
     "settings.json:PostToolUseFailure -> hooks/error-cache/post-failure.sh [hook]",
     "settings.json:PreToolUse -> hooks/error-cache/hook.sh [hook]",
     "settings.json:PreToolUse -> hooks/guard-files.js [hook]",
