@@ -4,9 +4,9 @@
 // Usage: node ~/.claude/scripts/report-clean.js < report.txt > cleaned.txt
 //        [--home <dir>] [--user <name>] [--projects <projects.json>]   (tests use these)
 //
-// Replaces, in this order: secrets (KEY=value, Bearer tokens, known key shapes, long random
-// strings) with <secret>; email addresses with <email>; the home folder (both slash styles, and
-// any C:\Users\<x>, /Users/<x> or /home/<x>) with ~; the user's login, git name and git email
+// Replaces, in this order: secrets (logins inside web addresses, JWTs, Bearer tokens, KEY=value,
+// "password is ..." in plain words, known key shapes, long random strings) with <secret>; email
+// addresses with <email>; the home folder (both slash styles, and any C:\Users\<x>, /Users/<x> or /home/<x>) with ~; the user's login, git name and git email
 // with <user>; and every project name from rinnegan/projects.json with <project>. The tags the
 // starter ships (dotfiles, clients) are kept: they name no one. What is left is the report the
 // user is shown and asked about; nothing here sends anything.
@@ -50,8 +50,11 @@ function projectNames() {
 function clean(text) {
   let t = String(text);
   // Secrets first, so a key that contains a name is removed whole.
+  t = t.replace(/\b([a-z][a-z0-9+.-]*:\/\/)[^\/\s:@]+(?::[^\/\s@]*)?@/gi, '$1<secret>@');
+  t = t.replace(/\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}(?:\.[A-Za-z0-9_-]+)?/g, '<secret>');
   t = t.replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+\/-]+=*/g, '$1 <secret>');
   t = t.replace(/\b([A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|PWD|AUTH)[A-Z0-9_]*)\s*([=:])\s*(?!(?:Bearer|Basic) <secret>)("[^"]*"|'[^']*'|\S+)/gi, '$1$2<secret>');
+  t = t.replace(/\b(password|passwd|passphrase|passcode|pin|api key|token|secret)(\s+(?:is|was)\s+|\s*[=:]\s*)("[^"]*"|'[^']*'|(?!<secret>)\S+)/gi, '$1$2<secret>');
   t = t.replace(/\b(?:sk|pk|rk)-[A-Za-z0-9_-]{16,}|\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}|\bAKIA[0-9A-Z]{16}\b|\bxox[abprs]-[A-Za-z0-9-]{10,}|\bAIza[0-9A-Za-z_-]{30,}/g, '<secret>');
   t = t.replace(/\b[A-Za-z0-9+\/_-]{40,}={0,2}/g, m => (/[0-9]/.test(m) && /[A-Za-z]/.test(m) ? '<secret>' : m));
   t = t.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '<email>');

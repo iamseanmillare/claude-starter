@@ -18,7 +18,8 @@ if (!repo) { console.error('no upstream remote: pass the starter repo address wi
 
 const r = JSON.parse(fs.readFileSync(file, 'utf8'));
 const fixed = r.kind === 'fixed';
-const base = repo.replace(/\.git$/, '').replace(/^git@github\.com:/, 'https://github.com/').replace(/^https:\/\/[^@/]+@/, 'https://');
+// https://user@github.com/o/r.git, git@github.com:o/r.git and ssh://git@github.com/o/r.git all become https://github.com/o/r.
+const base = repo.trim().replace(/\.git$/, '').replace(/^(?:ssh:\/\/)?git@github\.com[:/]/, 'https://github.com/').replace(/^https:\/\/[^@/]+@/, 'https://');
 const q = new URLSearchParams({
   template: fixed ? 'fixed-it.yml' : 'need-help.yml',
   title: (fixed ? '[Fixed it] ' : '[Need help] ') + String(r.title || '').slice(0, 120),

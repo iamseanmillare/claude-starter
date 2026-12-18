@@ -10,7 +10,7 @@ it ends with a link the user opens and submits themselves, and only after they h
 
 ## 1. Is it the setup?
 
-Only problems in the setup's own files count: `~/.claude/hooks/`, `skills/`, `scripts/`,
+Only problems in the setup's own files count: `~/.claude/hooks/`, `git-hooks/`, `agents/`, `mods/`, `skills/`, `scripts/`,
 `rinnegan/`, `install.js`, `settings.json`, or an install or update step. An error in the user's
 own project (anything under `~/projects/`) is not a setup problem: say so in one sentence and stop.
 
