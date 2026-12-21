@@ -108,7 +108,6 @@ The user's voice and the style set in that client's `profile.md` "How to write t
 - A reply goes on the email's own thread, never as a new email, and reply-all: everyone on the thread's
   To and Cc stays on it (except the user).
 - Send only after the user says "send" for that exact draft: give the user the draft ready to copy into their own mail app.
-- Then file the exchange (Filing communication above), so the next brief and `client-ea` see it.
 
 ## Working across clients
 

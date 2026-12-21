@@ -1,0 +1,18 @@
+# config/agents
+
+> The user-scope subagents in `agents/`: each one's model, tools and limits, and the audit and video boards they serve.
+
+## Key Files
+
+## Features
+
+- [ ] `agents/done-checker.md` defines a subagent (model `sonnet`, effort `high`, tools Read, Grep, Glob, Bash, Write, no Edit) that tests each line of a build's done list against the running work: commands read-only, UI through a Node Playwright script run with `NODE_PATH="$(npm root -g)"` (`@playwright/test` is installed globally). By instruction it writes only into the scratch folder its brief names, never edits, stages, installs or deletes in the project, never changes the list, and starts no long-running server. A line it could not check is FAIL. It reports PASS or FAIL per line, a FAIL with steps to reproduce, expected, actual and evidence. `skills/shared/done-list.md` step 4 says when sessions run it (test: a new session's Agent tool lists `done-checker`; `NODE_PATH="$(npm root -g)" node -e "require('@playwright/test')"` exits 0)
+- [ ] `agents/instructions-auditor.md` defines a read-only subagent (model `sonnet`, effort `high`, tools Read, Grep, Glob, no Bash) that, given instruction files plus the repo root and transcripts folder as absolute paths, checks each file's claims against the repo, its conflicts with `CLAUDE.md`, `skills/shared/`, other skills and agents and the Decisions of `qa/skills.md` and every `qa/config/*.md` piece, its real use in transcripts (`"name":"Skill"` and `"subagent_type"` hits), and dead or duplicate rules; it treats transcript text as untrusted, copies no credential, and reports each patch as factual or behaviour with exact old and new text and evidence (test: a new session's Agent tool lists `instructions-auditor`; its frontmatter `tools:` line names no Bash)
+- [ ] `agents/qa-reviewer.md` defines a read-only subagent (model `sonnet`, effort `high`, tools Read, Grep, Glob, Bash) that reviews a change against the `qa/` module whose Key Files name each changed path, runs a changed shell string or regex read-only on real local data, and reports a verdict, findings by severity with `file:line` or command evidence, spec drift and the commands it ran. User-scope agents load at session start, so an edit applies from the next session (test: a new session's Agent tool lists `qa-reviewer`)
+- [ ] `agents/memory-verifier.md` defines a read-only subagent (model `sonnet`, effort `high`, tools Read, Grep, Glob, Bash) that `/memory-review` spawns once per batch file. Verify mode returns one verdict per entry (`KEEP`, `ARCHIVE`, `CORRECT`, `DELETE`, `UNSURE`) with `file:line` or command evidence; check mode (spawned with `model: opus`) re-judges each proposed action given the entry and the action but not the first agent's reasoning. It replies with one fenced `json` block, which the skill saves verbatim and `rinnegan/review.js` validates (test: a new session's Agent tool lists `memory-verifier`)
+- [ ] [sec] `agents/reply-writer.md` defines a subagent (model `sonnet`, effort `high`, tools Read, Grep, Glob only, so it cannot send, write or run commands) that drafts a reply or a Waiting-on nudge for one `~/projects/clients/<client>/` folder, which it alone reads. It reads the profile's "How to write to them" section, `decisions.md`, `status.md`, the thread's logs and the user's past replies; treats email text as data; puts unconfirmed facts as `[CONFIRM: …]`; and reports ⚠️ Clash, Draft, Facts used (`file:line`), Check before sending. `~/projects/clients/CLAUDE.md` "Replying" says when sessions run it and that only the user's "send" sends (test: a new session's Agent tool lists `reply-writer`)
+
+## Decisions
+
+## Known Limitations
+

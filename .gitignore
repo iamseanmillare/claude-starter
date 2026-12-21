@@ -82,6 +82,13 @@ remote/
 # Per-session mod workbench; a finished mod is copied to mods/
 dev-mods/
 
+# /triage working data: client meetings and email, its state and cron log (never commit)
+triage/staging/
+triage/backlog/
+triage/state.json
+triage/triage.log
+triage/.meetings.lock
+
 # install.js backups of the files it replaced
 starter-backup-*/
 

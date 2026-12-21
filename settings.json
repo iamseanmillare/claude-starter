@@ -108,7 +108,8 @@
     "command": "bash ~/.claude/hooks/statusline-router.sh"
   },
   "enabledPlugins": {
-    "console@dotfiles-mods": true
+    "console@dotfiles-mods": true,
+    "taste-skill@dotfiles-mods": true
   },
   "extraKnownMarketplaces": {
     "dotfiles-mods": {

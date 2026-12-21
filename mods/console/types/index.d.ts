@@ -13,7 +13,7 @@ export type Priority = 'critical' | 'high' | 'medium' | 'low' | 'pending'
 // project: the other project an Other projects item belongs to; absent for this project's own.
 // working: some session marked it as the one it works on now (open-items.js --working).
 // client: a line from a client's context/status.md; note: its overdue / due / since chip. A pending
-// item's `waiting` text is never drawn (qa/config.md).
+// item's `waiting` text is never drawn (qa/config/console.md).
 export type OpenItem = { id: string; text: string; state: 'todo' | 'doing' | 'done'; priority: Priority; health?: boolean; project?: string; working?: boolean; client?: boolean; note?: string }
 // One session-start alert line, sorted by its prefix (security, health, hooks, other).
 export type Alert = { kind: string; text: string }
@@ -32,10 +32,10 @@ export type LiveAgent = { use: string; agentId?: string; type: string; descripti
 export type Usage = { context: { tokens: number; max: number } | null; costUsd: number; requests: number }
 // rinnegan's four data files: live entries (not archived or resolved), and every entry.
 export type Brain = { live: number; total: number; archived: number; resolved: number }
-// This folder's projects with mail still in the inbox, not yet filed (`brief.js pending`'s `mail`), and
+// This folder's projects with mail still in the inbox, not yet filed (`triage.js pending`'s `mail`), and
 // whether the 5-minute count is fresh: null when the folder has no mail project.
 export type NewMail = { projects: { name: string; emails: number }[]; check: 'ok' | 'stale' | 'failed' | null }
-// One drafted meeting this folder shows (`brief.js meetings pending`): client null when the
+// One drafted meeting this folder shows (`triage.js meetings pending`): client null when the
 // matcher found none, so it shows in every folder.
 export type MeetingDue = { folder: string; client: string | null; project: string | null }
 // One MCP server called this session (the app's own ccd_* tools left out): server is its id in

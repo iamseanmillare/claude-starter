@@ -1,11 +1,11 @@
 // Console's Subagents card, in the style of the retired savvy-progress agents panel:
-// a pixel crab per tier, the tier word and model, live context/tokens/cost/time and a
-// context-fill bar. Each row is one Svg (a desktop wraps
+// a pixel crab (a pirate for Explore, plain otherwise), the agent type and model, live
+// context/tokens/cost/time and a context-fill bar. Each row is one Svg (a desktop wraps
 // sibling elements onto new lines), drawn in fixed colours tuned for Console's dark panel.
 
 export type AgentRow = {
   id: string
-  type: string // subagent_type, e.g. savvy-flow:savvy-light or Explore
+  type: string // subagent_type, e.g. qa-reviewer or Explore
   description: string
   model: string
   effort?: string
@@ -35,24 +35,11 @@ const fitText = (s: string, size: number, maxW: number) => {
   return out + '…'
 }
 
-// --- tiers, models, prices
+// --- colour, models, prices
 
-export const TIER_COLOR: Record<string, string> = {
-  heavy: '#D85A30',
-  careful: '#BA7517',
-  medium: '#378ADD',
-  light: '#1D9E75',
-  other: '#888780',
-}
-const TIER_WORD: Record<string, string> = { heavy: 'Heavy', careful: 'Careful', medium: 'Medium', light: 'Light' }
-
-// `savvy-careful`, or `savvy-flow:savvy-careful` when the agents ship in a plugin.
-export const tierOf = (type: string) => {
-  const bare = type.replace(/^[^:]*:/, '')
-  const t = bare.replace(/^savvy-/, '').toLowerCase()
-  return bare.startsWith('savvy-') && t in TIER_COLOR ? t : 'other'
-}
-const costumeOf = (type: string) => (type === 'Explore' ? 'explore' : tierOf(type))
+// The row's accent: the status dot, the type label and a finished bar.
+const COLOR = '#888780'
+const costumeOf = (type: string) => (type === 'Explore' ? 'explore' : 'other')
 
 export const modelName = (id: string) => {
   const m = /(fable|mythos|opus|sonnet|haiku)-(\d+)(?:-(\d{1,2})(?!\d))?/i.exec(id)
@@ -102,8 +89,8 @@ export const elapsed = (a: AgentRow, now: number) => (a.endedAt ?? Math.max(now,
 export const ctxPct = (a: AgentRow) => (a.contextTokens ? Math.min(100, Math.round((a.contextTokens / a.contextMax) * 100)) : 0)
 
 
-// --- Pixel Clawd from DockCrab (Clawdy): a 24x18 crab on a 30x28 grid, one costume per tier.
-// The body keeps the brand clay; the tier's colour lives in the costume's accent.
+// --- Pixel Clawd from DockCrab (Clawdy): a 24x18 crab on a 30x28 grid; Explore gets
+// a pirate costume, every other subagent the plain crab in the brand clay.
 const CLAY = '#D97757'
 const INK = '#1F1E1D'
 const CRAB_BOX = 30 // the drawing grid's width, props included
@@ -126,60 +113,21 @@ const crabBody = (f: Fill, armFront = 0, armCls?: string) => {
   f(21, 22, 2, 4, CLAY, 'lb')
 }
 
-// Pure CSS, run by the compositor: no redraws. Every crab walks while it runs; each
-// costume adds its prop's own motion on top.
+// Pure CSS, run by the compositor: no redraws. Every crab walks while it runs; the
+// pirate's cutlass adds its own motion on top.
 const CRAB_CSS = `<style>
 .run .la{animation:st .5s steps(1) infinite}.run .lb{animation:st .5s steps(1) infinite -.25s}
 .run .bd{animation:bob .5s steps(1) infinite -.125s}
 .run g{transform-box:fill-box}
 @keyframes st{50%{transform:translateY(-1px)}}@keyframes bob{50%{transform:translateY(1px)}}
 @keyframes blink{50%{opacity:.15}}
-.c-heavy.run .it{animation:scan 1s steps(1) infinite}
-.c-heavy.run .gl{animation:blink 1s steps(1) infinite -.5s}
-@keyframes scan{25%{transform:translate(-1px,1px)}50%{transform:translate(-2px,2px)}75%{transform:translate(-1px,1px)}}
-.c-careful.run .it{transform-origin:100% 100%;animation:twist .5s ease-in-out infinite}
-@keyframes twist{50%{transform:rotate(-35deg)}}
-.c-medium.run .pan{transform-origin:0 50%;animation:tilt 1s ease-in-out infinite}
-.c-medium.run .egg{animation:flip 1s ease-in-out infinite}
-@keyframes tilt{20%,40%{transform:rotate(-12deg)}}@keyframes flip{30%{transform:translateY(-5px) scaleY(-1)}60%{transform:translateY(0)}}
-.c-light.run .la{animation-duration:.25s}.c-light.run .lb{animation-duration:.25s;animation-delay:-.125s}
-.c-light.run .flag{transform-origin:0 50%;animation:wave .25s steps(1) infinite}
-@keyframes wave{50%{transform:skewY(-12deg) scaleX(.85)}}
 .c-explore.run .it{transform-origin:50% 100%;animation:fence .5s ease-in-out infinite}
 @keyframes fence{50%{transform:rotate(25deg)}}
 .live{animation:p 1.6s ease-in-out infinite}@keyframes p{50%{opacity:.3}}
 @media (prefers-reduced-motion: reduce){.run,.run g,.live{animation:none!important}}
 </style>`
 
-const COSTUMES: Record<string, (f: Fill, t: string) => void> = {
-  // Heavy: detective with a deerstalker; the magnifier sweeps and glints.
-  heavy: (f, t) => {
-    crabBody(f, -4, 'it')
-    stamp(f, 6, 3, ['......bbbbbb......', '....bbcbbcbbbb....', '...bbbbbbbbbbbb...', '..bcbbcbbcbbcbbb..', '.bbbbbbbbbbbbbbbb.', 'dddddddddddddddddd'], { b: '#7A4A26', c: '#A0703F', d: '#5A3519' })
-    f(6, 9, 18, 1, t)
-    stamp(f, 23, 1, ['.kkk.', 'k...k', 'k...k', 'k...k', '.kkk.'], { k: '#3A3A3C' }, 'it')
-    f(24, 2, 3, 3, 'rgba(169,214,245,.7)', 'it'); f(25, 6, 1, 4, '#7A4A26', 'it'); f(24, 2, 1, 1, '#fff', 'gl')
-  },
-  // Careful: engineer in a hard hat; the wrench turns a bolt.
-  careful: (f, t) => {
-    crabBody(f)
-    stamp(f, 6, 4, ['.....yyyyyyyy.....', '...yyyyyhhyyyyy...', '..yyyyyyhhyyyyyy..', '..yyyyyyhhyyyyyy..', '.yyyyyyyhhyyyyyyy.', 'dddddddddddddddddd'], { y: '#F5C542', h: '#FBE08A', d: '#C99A1E' })
-    f(13, 5, 4, 2, t)
-    stamp(f, 0, 10, ['.s.s', 'sss.', '.s..', '.s..'], { s: '#8E929A' }, 'it')
-  },
-  // Medium: chef; tosses the omelette.
-  medium: (f, t) => {
-    crabBody(f, -4, 'pan')
-    stamp(f, 6, 0, ['........lll.......', '.......lllll......', '.wwwwgwwwwwwgwwwww', 'wwwwwwwwwwwwwwwwww', 'wwwwwwwwwwwwwwwwww', 'wwwwwgwwwwwggwwwww', '.wwwwgwwwwwggwwwww', '.dddbbbbbbbbbbbbb.', '.dddbbbbbbbbbbbbb.', '.dddbbbbbbbbbbbbb.'], { w: '#F4F3EE', l: '#F7F6F2', g: '#D2D1C8', b: t, d: '#B45F43' })
-    f(22, 8, 7, 2, '#4A4A48', 'pan'); f(26, 10, 1, 1, '#4A4A48', 'pan'); f(24, 7, 3, 1, '#F5B731', 'egg')
-  },
-  // Light: racer in a helmet; runs at double pace, the checkered flag flutters.
-  light: (f, t) => {
-    crabBody(f, -4)
-    stamp(f, 6, 5, ['....rrrrrrrrrr....', '..rrrrrrwwrrrrrr..', '.rrrrrrrwwrrrrrrr.', '.rrrrrrrwwrrrrrrr.', '.rrrrrrrwwrrrrrrr.', '.kkkkkkkkkkkkkkkkr'], { r: t, w: '#F8F6F1', k: INK })
-    f(25, 1, 1, 9, '#8E929A')
-    stamp(f, 26, 1, ['wkwk', 'kwkw', 'wkwk'], { w: '#F8F6F1', k: INK }, 'flag')
-  },
+const COSTUMES: Record<string, (f: Fill) => void> = {
   // Explore: pirate scouting the code; the cutlass fences.
   explore: f => {
     crabBody(f)
@@ -198,7 +146,7 @@ const crab = (x: number, y: number, costume: string, isWalking: boolean) => {
     if (!groups.has(cls)) groups.set(cls, [])
     groups.get(cls)!.push(`<rect x="${cx}" y="${cy}" width="${w}" height="${h}" fill="${c}"/>`)
   }
-  ;(COSTUMES[costume] ?? COSTUMES.other!)(f, TIER_COLOR[costume] ?? TIER_COLOR.other!)
+  ;(COSTUMES[costume] ?? COSTUMES.other!)(f)
   const group = (cls: string) => `<g class="${cls}">${(groups.get(cls) ?? []).join('')}</g>`
   const props = [...groups.keys()].filter(k => k !== 'bd' && k !== 'la' && k !== 'lb')
   const body = `<g class="bd">${groups.get('bd')!.join('')}${props.map(group).join('')}</g>`
@@ -226,11 +174,10 @@ const ROW_H = Math.max(TEXT_H, Math.round(CRAB_TALL * CRAB_SCALE) + 12)
 const TEXT_X = CRAB_W + 12
 const DY = Math.round((ROW_H - TEXT_H) / 2)
 
-// One subagent: crab, title, tier word and model, stats, and the context-fill bar
-// (grey while it runs, the tier's colour once done, red when it failed).
+// One subagent: crab, title, type and model, stats, and the context-fill bar
+// (dark grey while it runs, COLOR once done, red when it failed).
 export const agentSvg = (W: number, a: AgentRow, now: number) => {
-  const tier = tierOf(a.type)
-  const color = TIER_COLOR[tier]!
+  const color = COLOR
   const textW = W - TEXT_X - 22
   const ctx = ctxPct(a)
   const meta = [a.effort ? `${modelName(a.model)} · ${a.effort}` : modelName(a.model), a.note].filter(Boolean)
@@ -248,7 +195,7 @@ export const agentSvg = (W: number, a: AgentRow, now: number) => {
     ROW_H,
     `${crab(0, Math.round((ROW_H - CRAB_TALL * CRAB_SCALE) / 2), costumeOf(a.type), a.status === 'running')}
 <text class="t" x="${TEXT_X}" y="${DY + 18}" font-family="${FONT}" font-size="13" font-weight="600">${xml(fitText(a.description || a.type, 13, textW))}</text>
-<text x="${TEXT_X}" y="${DY + 34}" font-family="${FONT}" font-size="11"><tspan fill="${color}">${xml(tier === 'other' ? a.type : TIER_WORD[tier]!)}</tspan><tspan class="s">  ${xml(meta.join('  ·  '))}</tspan></text>
+<text x="${TEXT_X}" y="${DY + 34}" font-family="${FONT}" font-size="11"><tspan fill="${color}">${xml(a.type)}</tspan><tspan class="s">  ${xml(meta.join('  ·  '))}</tspan></text>
 <text class="s" x="${TEXT_X + textW}" y="${DY + 49}" text-anchor="end" font-family="${FONT}" font-size="11" font-variant-numeric="tabular-nums">${xml(stats)}</text>
 <rect class="k" x="${TEXT_X}" y="${DY + 55}" width="${textW}" height="4" rx="2"/><rect x="${TEXT_X}" y="${DY + 55}" width="${fillW}" height="4" rx="2" fill="${barFill}"/>
 ${statusMark(W - 8, DY + 16, a.status, color)}
@@ -256,17 +203,16 @@ ${statusMark(W - 8, DY + 16, a.status, color)}
   )
 }
 
-// The terminal's version of a row: glyph, title, tier and model, stats, a ten-cell bar.
+// The terminal's version of a row: glyph, title, type and model, stats, a ten-cell bar.
 export const agentText = (a: AgentRow, now: number) => {
-  const tier = tierOf(a.type)
   const glyph = a.status === 'running' ? '●' : a.status === 'done' ? '✓' : '✗'
   const stats = [a.contextTokens !== null ? `ctx ${ctxPct(a)}%` : '', a.tokens !== null ? fmtTokens(a.tokens) : '', a.costUsd !== null ? `≈${fmtCost(a.costUsd)}` : '', fmtTime(elapsed(a, now))].filter(Boolean).join(' · ')
   const cells = Math.round((a.status === 'running' ? ctxPct(a) / 100 : 1) * 10)
   return {
     glyph,
-    color: a.status === 'failed' ? '#f87171' : TIER_COLOR[tier]!,
+    color: a.status === 'failed' ? '#f87171' : COLOR,
     title: a.description || a.type,
-    meta: `${tier === 'other' ? a.type : TIER_WORD[tier]} · ${modelName(a.model)}${a.note ? ' · ' + a.note : ''}`,
+    meta: `${a.type} · ${modelName(a.model)}${a.note ? ' · ' + a.note : ''}`,
     stats,
     bar: '█'.repeat(cells) + '░'.repeat(10 - cells),
   }

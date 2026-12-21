@@ -60,12 +60,13 @@ const asPriority = (p: unknown): Priority => (PRIORITIES.some(x => x.id === p) ?
 
 // Session-start alert lines (hooks/session-notify.sh writes them to session-alerts.json),
 // grouped by prefix: preflight (smoke test, hook syntax, guard coverage), security, a setup update
-// waiting (scripts/update-check.js), and the rest
+// waiting (scripts/update-check.js), reminders (scripts/watch.js), and the rest
 // (the memory review reminder) as Other. Uncommitted is left out: Git changes shows it.
 const KINDS: { kind: string; label: string; color: string; test: (a: string) => boolean }[] = [
   { kind: 'preflight', label: 'Preflight', color: 'M', test: a => a.startsWith('HEALTH:') || /^(Hook syntax|Unguarded hooks|Stale SELF_MOD)/.test(a) },
   { kind: 'security', label: 'Security', color: 'D', test: a => a.startsWith('SECURITY:') },
   { kind: 'update', label: 'Update', color: 'A', test: a => a.startsWith('UPDATE:') },
+  { kind: 'reminder', label: 'Reminders', color: 'A', test: a => a.startsWith('REMIND:') },
   { kind: 'other', label: 'Other', color: 'G', test: () => true },
 ]
 const ANSI = /\x1b\[[0-9;]*m/g
@@ -257,6 +258,9 @@ async function checkHealth($: EngineInterface): Promise<Health> {
   if (upd?.exitCode === 0) {
     lines = [...lines.filter(a => !a.startsWith('UPDATE:')), ...upd.stdout.split('\n').filter(a => a.startsWith('UPDATE:'))]
   }
+  // Reminders exist only here: nothing writes them to the session-start file.
+  const rem = await $.process.run(['node', `${home}/.claude/scripts/watch.js`, '--reminders'], { timeoutMs: 10_000 }).catch(() => null)
+  if (rem?.exitCode === 0) lines = [...lines, ...rem.stdout.split('\n').filter(a => a.startsWith('REMIND:'))]
   const alerts: Alert[] = lines
     .filter(a => !a.startsWith('Uncommitted:'))
     .map(text => ({ kind: KINDS.find(k => k.test(text))!.kind, text }))
@@ -580,12 +584,12 @@ async function clientItems($: EngineInterface): Promise<{ here: string | null; i
   } catch { return null }
 }
 
-// This folder's projects with mail not yet filed (`brief.js pending <cwd>`), one per
-// project: acme-co/ sees only Acme Co. Read-only. null when the read fails, so refresh
-// keeps the last line instead of hiding it.
+// This folder's mail sources with mail not yet filed (`triage.js pending <cwd>`): a client's one
+// source shows in its top folder and every project folder. Read-only. null when the read fails, so
+// refresh keeps the last line instead of hiding it.
 async function newMailItems($: EngineInterface): Promise<NewMail | null> {
   const home = (await $.env.get('HOME')) ?? ''
-  const r = await $.process.run(['node', `${home}/projects/daily-brief/brief.js`, 'pending', await $.session.cwd()], { timeoutMs: 10_000 }).catch(() => null)
+  const r = await $.process.run(['node', `${home}/.claude/triage/triage.js`, 'pending', await $.session.cwd()], { timeoutMs: 10_000 }).catch(() => null)
   try {
     const out = JSON.parse(r?.stdout ?? '')
     if (!Array.isArray(out.mail)) return null
@@ -601,8 +605,8 @@ function mailWarning(m: NewMail): string | null {
   return m.check === 'stale' || m.check === 'failed' ? 'Mail check not answering — see ~/.claude/mailbrief/README.md' : null
 }
 
-// The band's one triage line: the mail not yet filed, per project. One project reads
-// `<name> · N new`; several name each one's count. A count from a mail check that is not fresh is
+// The band's one triage line: the mail not yet filed, per mail source (one per client). One source
+// reads `<name> · N new`; several name each one's count. A count from a mail check that is not fresh is
 // left out (mailWarning says so instead).
 function triageLine(m: NewMail): string | null {
   if (mailWarning(m)) return null
@@ -612,11 +616,11 @@ function triageLine(m: NewMail): string | null {
   return `Triage · ${what} — run /triage`
 }
 
-// Drafted meetings this folder shows (`brief.js meetings pending <cwd>`): its client's, and
+// Drafted meetings this folder shows (`triage.js meetings pending <cwd>`): its client's, and
 // every one with no client. Read-only. null when the read fails, so refresh keeps the last lines.
 async function meetingItems($: EngineInterface): Promise<MeetingDue[] | null> {
   const home = (await $.env.get('HOME')) ?? ''
-  const r = await $.process.run(['node', `${home}/projects/daily-brief/brief.js`, 'meetings', 'pending', await $.session.cwd()], { timeoutMs: 10_000 }).catch(() => null)
+  const r = await $.process.run(['node', `${home}/.claude/triage/triage.js`, 'meetings', 'pending', await $.session.cwd()], { timeoutMs: 10_000 }).catch(() => null)
   try {
     const out = JSON.parse(r?.stdout ?? '')
     if (!Array.isArray(out.meetings)) return null
@@ -685,7 +689,10 @@ function healthItems(h: Health | null): OpenItem[] {
   if (h.recall === 'failed') out.push(item('recall', 'rinnegan recall failed on the last prompt', 'critical'))
   if (h.gate) out.push(item('recall-gate', `rinnegan recall fell back to the closeness gate on the last ${GATE_RUN} prompts (Haiku check not answering)`, 'high'))
   if (!systemsOk(h.systems)) out.push(item('systems', h.systems!.replace(' | ', ' · '), 'high'))
-  h.alerts.forEach(a => out.push(a.kind === 'update'
+  // A reminder's text counts days; its id leaves the count out, so a new day is not a finished item.
+  h.alerts.forEach(a => out.push(a.kind === 'reminder'
+    ? item(`reminder-${a.text.slice(8).replace(/\d+ days?/, '')}`, a.text.slice(8), 'low', 'Reminder')
+    : a.kind === 'update'
     ? item('update', a.text.replace(/^UPDATE: /, ''), 'low', 'Setup update')
     : item(`${a.kind}-${a.text}`, a.text.replace(/^(SECURITY|HEALTH): /, ''), ALERT_PRIORITY[a.kind] ?? 'medium')))
   return out
@@ -1147,7 +1154,7 @@ export const register: Register = on => {
           ...(hp.gate ? [status('reactive.js', `Haiku check missed the last ${GATE_RUN} prompts; recall fell back to the closeness gate`, INK.D)] : []),
         ])}
         {KINDS.filter(k => alertsOf(k.kind).length > 0).map(k =>
-          card(k.kind, k.label, k.color, alertsOf(k.kind).map(a => line(a.text, INK[k.color]))))}
+          card(k.kind, k.label, k.color, alertsOf(k.kind).map(a => line(a.text.replace(/^REMIND: /, ''), INK[k.color]))))}
       </Box>
     )
 
@@ -1585,7 +1592,7 @@ export const register: Register = on => {
         </Box>
       )
     }
-    // Subagents, in the retired savvy-progress agents panel's style: one drawing per subagent (tier crab, walking while it runs; tier word and model;
+    // Subagents, in the retired savvy-progress agents panel's style: one drawing per subagent (pixel crab, a pirate for Explore, walking while it runs; agent type and model;
     // ctx %, tokens, ≈cost and time; a context-fill bar). The terminal gets the same as text.
     const agentsCard = () => {
       const id = 'runs-agent'

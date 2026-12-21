@@ -525,6 +525,29 @@ const tests = {
     });
   },
 
+  // A key file saved outside the backed-up folders is lost with the server unless someone adds it.
+  // No checker on this machine (the starter has no backup) means nothing to check.
+  key_files_backed_up() {
+    return timed(() => {
+      const file = path.join(CLAUDE_DIR, 'backup', 'key-check.js');
+      if (!fs.existsSync(file)) return { pass: true, detail: 'no backup on this machine' };
+      const missed = require(file).uncovered();
+      return missed.length
+        ? { pass: false, detail: `the nightly backup misses ${missed.join(', ')} - add it to the backup, or to LEFT_OUT in key-check.js` }
+        : { pass: true, detail: 'every key file is covered' };
+    });
+  },
+
+  // Background jobs and services that fail with no one watching. No watcher on this machine passes.
+  background_watch() {
+    return timed(() => {
+      const file = path.join(CLAUDE_DIR, 'scripts', 'watch.js');
+      if (!fs.existsSync(file)) return { pass: true, detail: 'no watcher on this machine' };
+      const found = require(file).broken();
+      return found.length ? { pass: false, detail: found.join('; ') } : { pass: true, detail: 'nothing broken' };
+    });
+  },
+
   error_cache_block() {
     return timed(() => {
       const hook = path.join(CLAUDE_DIR, 'hooks', 'error-cache', 'hook.sh');
@@ -700,7 +723,11 @@ const CRITICAL = [
   // One JSON read: a broken cache.json otherwise turns every error-cache rule off unseen.
   'error_cache_rules_valid',
   // One node process: an emptied or broken spiral-check.js otherwise drops every saved fix unseen.
-  'spiral_fail_envelope'
+  'spiral_fail_envelope',
+  // One shallow walk of the home folder: a new key file is otherwise left out of the backup unseen.
+  'key_files_backed_up',
+  // Three small file reads and one ps: a lapsed login or dead service otherwise shows only in a log.
+  'background_watch'
 ];
 
 // Self-test: spawn ourselves with the canary injected into the critical set, then

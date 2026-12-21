@@ -197,6 +197,8 @@ again."* You can run the check again any time something feels off.
 | `/digest` | Saves this session to memory. Run it at the end of every session that mattered. |
 | `/memory-review` | Checks the memory is still true and asks you before changing anything. `/digest` starts it when it is due. |
 | `/commit-push` | Saves changes to your setup (not your memory) to your GitHub copy. See [Saving changes](#saving-changes-to-your-setup). |
+| `/taste-skill:design-taste-frontend` | Designs and builds a new website or dashboard, then checks it in your browser (needs Chrome or Edge) |
+| `/taste-skill:taste-copywriting` | Writes or edits the words on a website or app |
 | *"Add an open item: …"* / *"That's done"* | Adds to or closes your to-do list (shown in the Console's To-Do card) |
 | *"What did we decide about …?"* | Claude searches the memory and answers from it |
 | *"Start a new client folder for … from the template."* | Creates a client folder |
@@ -322,4 +324,5 @@ To go back to how Claude was before:
 
 ---
 
-This starter is MIT licensed: see [LICENSE](LICENSE).
+This starter is MIT licensed: see [LICENSE](LICENSE). The taste-skill plugin in `mods/taste-skill/` is by
+[Leonxlnx](https://github.com/Leonxlnx/taste-skill), also MIT licensed: see [its licence](mods/taste-skill/LICENSE).

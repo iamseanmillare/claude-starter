@@ -14,7 +14,7 @@ Arguments are passed as: $ARGUMENTS
 
 ## When to Run
 
-Before ending an important session. **There is no fallback writer:** a session with no `/digest` leaves no digest at all, and its journal is deleted after 30 days. That is deliberate (a session left undigested is usually an intentional side session, not forgotten work), but it means this skill is the only way a session enters memory. The exception is a session this one started: it is part of this session's work, and "Linked Sessions" below records it.
+Before ending an important session. **There is no fallback writer:** a session with no `/digest` leaves no digest at all, and its journal is deleted by the SessionStart cleanup (`hooks/rinnegan-session.sh`, the journal `find -mtime` line). That is deliberate (a session left undigested is usually an intentional side session, not forgotten work), but it means this skill is the only way a session enters memory. The exception is a session this one started: it is part of this session's work, and "Linked Sessions" below records it.
 
 ## Step 0 — Freshness Preflight
 
@@ -135,11 +135,11 @@ node ~/.claude/rinnegan/tag-digest.js <digest-path>
 
 ## Post-Digest: Reconcile Open Items
 
-Each company keeps **one living list** at `~/.claude/rinnegan/open-items/<project tag>.json`, shown by the Console To-Do card and listed in the next session's handoff. A project whose `projects.json` entry names a `company` shares that company's list. `node ~/.claude/rinnegan/open-items.js [folder]` prints a folder's list, and its `project` field names the list file: read and write that one, never the file for the digest's own `project` tag when they differ. **Reconcile it in place; never append a per-session batch.** That batch shape is what made the old digest `open_items` write-only: each session reworded the same finding and nothing closed the old ones (`qa/skills.md` Known Limitations).
+Each company keeps **one living list** at `~/.claude/rinnegan/open-items/<project tag>.json`, shown by the Console To-Do card and listed in the next session's handoff. A project whose `projects.json` entry names a `company` shares that company's list. `node ~/.claude/rinnegan/open-items.js [folder]` prints a folder's list, and its `project` field names the list file: read and write that one, never the file for the digest's own `project` tag when they differ. **Reconcile it in place; never append a per-session batch.**
 
 1. Read the list `open-items.js` names for the session's folder (and, for each `secondary_projects` tag this session left work in, the list it names for that project's folder).
 2. **Verify every existing item** before keeping it, including any added since the last digest with `open-items.js --add` (one the user closed with `--done` is already gone): run its `check`, else read the code it names. Delete an item that is finished; git keeps its history. A finished guarded-file patch item also deletes its script from `~/.claude/cache/hooks/patches/`. Set `state` to `doing` only when this session started it and left it part-done, else `todo`. Do not reword an item that is still open.
-3. **Add only new items**: work the user agreed should happen and that this session did not finish, or something found broken and left. Not ideas, not proposals the user did not take up, not anything in `rejected`. A patch script handed to the user for a guarded file is such an item until it is run (`qa/config.md`'s guarded-file Decision). Before adding, check no existing item already says it.
+3. **Add only new items**: work the user agreed should happen and that this session did not finish, or something found broken and left. Not ideas, not proposals the user did not take up, not anything in `rejected`. A patch script handed to the user for a guarded file is such an item until it is run (`qa/config/settings.md`'s guarded-file Decision). Before adding, check no existing item already says it.
 4. Each item: `{ "id": "<kebab-case, stable>", "text": "<the goal: a short title, what is true when it is finished>", "state": "todo"|"doing", "priority": "critical"|"high"|"medium"|"low"|"pending", "waiting": "<pending only, optional: who or what it waits on, or the date it can start>", "check": "<optional one-line, read-only shell command (test -e, grep -q): Console runs it after every turn, outside the guards, and ticks the item done once it exits 0>", "added": "<YYYY-MM-DD>" }`. **Every new item gets a `check`** unless its work leaves nothing on disk to test (a reply to send, a call to make). The check is how a finish made in another session reaches every open Console at its next refresh, with no `/digest` needed there; without one the item stays open until a digest verifies it. Write its paths with `~/` or absolute, never relative: every project's Console runs every project's checks, each from its own session folder.
    - `priority` on every item, kept on reconcile unless the urgency changed: `critical` blocks work or risks the system (a security issue, a broken guard or hook), `high` should be handled soon, `medium` is normal work, `low` is minor improvement or cleanup, `pending` is blocked on someone else or a date (the user cannot move it yet; say on what in `waiting`). Once the blocker clears, give it its real priority and drop `waiting`. A missing value reads as `medium`. Console groups the To-Do card by it. Do not add Health problems as items: Console shows each current one live as a to-do and drops it once it clears
    - No sub-tasks (user's call): an item is its goal alone. Keep the plan for how to get there in the digest, not in the item.
@@ -216,13 +216,13 @@ and no review.
 ## Post-Digest: Audit Changed Instructions
 
 When `files_touched` holds a `skills/**/SKILL.md`, `skills/shared/*.md` or `agents/*.md` file, spawn one
-`instructions-auditor` agent in the foreground on those files (skill-called audits have standing approval).
+`instructions-auditor` agent on those files and wait for its report before the next step (the Agent tool may start it in the background; its completion notice delivers the report) (skill-called audits have standing approval).
 Its brief names only the files, the repo root and the transcripts folder (`~/.claude/projects`), all as
 absolute paths, since its Glob does not expand `~`. Never pass your summary of the edit.
 
 Open each proposed patch's evidence yourself, then show the user the ones that hold up as one list: file,
 old and new text, why. Apply a patch only on the user's yes; behaviour patches never go in unasked. Patches
-The user declines go in this digest's `rejected`. No instruction file touched → no audit. If the Agent tool
+The user declines go in this digest's `rejected`: rewrite the digest file to add them. No instruction file touched → no audit. If the Agent tool
 is unavailable, say the audit did not run.
 
 ## Post-Digest: Memory Review

@@ -61,6 +61,7 @@ Quick-reference for finding files, paths, and entry points. Read this instead of
 │   └── memory-verifier.md              read-only checker for /memory-review: one verdict per rinnegan entry with evidence (verify mode), or a fresh re-judgement of proposed changes (check mode)
 ├── mods/                               local plugin catalog "dotfiles-mods" (settings.json extraKnownMarketplaces, path ~/.claude/mods); plugins are read from here, so an edit + /reload-plugins applies it
 │   ├── .claude-plugin/marketplace.json catalog: lists each mod and its folder
+│   ├── taste-skill/                    skills (Leonxlnx/taste-skill v2.6.0 compact release, MIT, release and sums in its README): /taste-skill:design-taste-frontend builds new sites and dashboards from a style catalog and checks them in headless Chrome; /taste-skill:taste-copywriting writes interface copy
 │   └── console/                        mod: "Console" panel, opened at session start, three tabs. Runs: this session's subagents, background commands, skills and connector calls, from the transcript. Main: the project's open items (read-only, from rinnegan/open-items/, in Critical/High/Medium/Low/Pending cards, plus live Health problems, plus this client's context/status.md lines in a client folder), every other project's open items and every other client's status.md lines, its pending git work (Staged/Changed/Untracked, unpushed) plus dirty repos in ~/.claude + ~/projects/*, and Health (Server, System, Hooks, Preflight, Security from session-alerts.json); Files: the home folder one folder at a time, with a read-only preview; /console reopens it
 ├── rinnegan/                           knowledge brain — full file map: rinnegan/INDEX.md
 ├── skills/                             skill source (no cache here); model + effort pins live in each SKILL.md frontmatter
@@ -115,7 +116,7 @@ script's `SEPARATOR_EXEMPT` with the reason. The `statusLine` arrow is an invoca
 All transient data → `~/.claude/cache/<category>/<name>/`. Categories: `skills/`, `hooks/`, `agents/` (future), `plugins/` (future).
 Scripts resolve via: `path.join(os.homedir(), '.claude', 'cache', ...)`
 
-`cache/hooks/patches/` holds patch scripts for guarded files that the user runs; each takes its target as a required argument and is deleted by `/digest` when the open item tracking it closes (`qa/config.md`, guarded-file Decision).
+`cache/hooks/patches/` holds patch scripts for guarded files that the user runs; each takes its target as a required argument and is deleted by `/digest` when the open item tracking it closes (`qa/config/settings.md`, guarded-file Decision).
 
 ### Session-Hook Cache Contract
 

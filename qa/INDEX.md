@@ -63,7 +63,7 @@ refactor cannot trust is worse than no spec, because it is consulted.
 - [error-cache](error-cache.md) — saved-fix recall on a failed command, debugging-spiral detection, PreToolUse command rules
 - [scripts](scripts.md) — install/update utility scripts
 - [skills](skills.md) — slash-command skills
-- [config](config.md) — settings.json + gitignore (hook + permission wiring)
+- [config](config/INDEX.md) — harness configuration, split into pieces: console, plugins, agents, instructions, settings
 
 ## How the map works
 
@@ -89,8 +89,8 @@ out of a catch-all when no spec should own it (a file map another check verifies
 script owns end to end: a *hand* edit to one stops raising staleness too. Live example:
 `rinnegan/projects.json`, rewritten by `sync-projects.js` on SessionStart.
 
-Most top-level docs **do** map. `CLAUDE.md`, `README.md`, and `settings.json` are Key Files
-of [config](config.md), so editing any of them raises `STALE: config`. Genuinely unmapped, and
+Most top-level docs **do** map. `CLAUDE.md` and `README.md` are Key Files
+of [config/instructions](config/instructions.md) and `settings.json` of [config/settings](config/settings.md), so editing any of them raises `STALE` for that piece. Genuinely unmapped, and
 therefore never raising staleness: `INDEX.md`, `docs/system-map/index.html`, and every
 `skills/**/SKILL.md`. `INDEX.md` is covered
 by the map checks instead (module 1g plus the commit-time warning in `git-hooks/qa-checks.js`).
