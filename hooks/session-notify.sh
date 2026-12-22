@@ -238,6 +238,16 @@ if [ -f "$UPD_CHECK" ]; then
     done <<< "$(node "$UPD_CHECK" --alerts 2>/dev/null)"
 fi
 
+# ── New Claude model ───────────────────────────────────
+# model-check.js --alerts reads its saved list only; a daily cron line fetches it. Runs on every
+# source, compact included, for the same reason as the security lines above.
+MODEL_CHECK="$HOME/.claude/scripts/model-check.js"
+if [ -f "$MODEL_CHECK" ]; then
+    while IFS= read -r mline; do
+        [ -n "$mline" ] && notifications+=("$mline")
+    done <<< "$(node "$MODEL_CHECK" --alerts 2>/dev/null)"
+fi
+
 # ── Dedup: suppress if alerts unchanged within 6h ─────────
 SEEN_HASH="$CACHE_DIR/last-seen-hash.txt"
 if [ ${#notifications[@]} -gt 0 ]; then

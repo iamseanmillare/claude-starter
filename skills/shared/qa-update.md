@@ -92,10 +92,7 @@ Relational and hedging words are the tell — `previous`, `next`, `latest`, `usu
 The test to apply to the line you just wrote: **could a reader confirm or refute it from the code it
 names, without measuring something the line never mentions?** If settling it takes a fresh
 investigation, the line has failed at the only job this file has — an unverifiable spec still gets
-consulted and believed. The receipt: `the previous session's answer` sat in `INDEX.md` fully dateless
-and fully present-tense, and was wrong, because the writer is chosen by a 6h clock while the reader
-is "whoever started next", and those two coincide only when sessions fall more than 6h apart.
-Nothing in the sentence told anyone to go and look.
+consulted and believed.
 
 For each `affected` module, open `qa/<module>.md` and update the sections from what the code does
 **now** — not from what happened:

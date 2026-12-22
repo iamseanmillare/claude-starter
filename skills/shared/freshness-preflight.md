@@ -37,22 +37,16 @@ the `qa/` folder, not the repo root above it:
 - **`STALE: <modules>`:** surface the module names in one line and author nothing. Do **not** run
   `qa-update.js --write` here. The skill's own QA step (`shared/qa-update.md`, run by `/digest`) authors the content with full session context.
 - **`OK`:** silent.
-- **`NO_QA_FOLDER` on a project you know has a `qa/`:** you asked from the wrong directory. `projectRoot()`
-  (`qa-update.js:53 (function projectRoot() {)`) walks **up** from cwd for the nearest `qa/INDEX.md`, so a project nested below its
-  repo root is never reached from above it — the run falls back to the git root, finds no `qa/` there, and
-  answers `NO_QA_FOLDER`. **That reads as "nothing to check" rather than as a failed lookup**, which is the
-  dangerous direction: in `/commit-push` this step's result is what licenses Step 9's `QA_SKIP=1`, so a
-  blind check leaves nothing testing staleness at all. Re-run from the project directory before believing it.
+- **`NO_QA_FOLDER` on a project you know has a `qa/`:** you asked from the wrong directory. The script walks
+  **up** from cwd for the nearest `qa/INDEX.md`, so from a repo root it never finds a nested project's
+  `qa/`, and the answer reads as "nothing to check" rather than as a failed lookup. Re-run from the project
+  directory before believing it: in `/commit-push` nothing later catches it, because Step 9 sets `QA_SKIP=1`.
 
-**Why there is no branching here, and why the preflight must not write.** `--detect` reads
-`git status --porcelain` (`qa-update.js:87 (const s = execSync('git status --porcelain -uall')`) — the working tree, which every concurrent session in the
-repo shares. It reports *that* a module is stale, never *whose* edit made it stale nor whether the
-change is committed. The three cases a reader wants to tell apart — this session's work, a prior
-commit, and a **concurrent session's** uncommitted work — are therefore indistinguishable from the
-output, and surfacing the name is the only action correct for all three. Writing was also a laundering
-path: `scaffold()` (`qa-update.js:256 (function scaffold(qaDir, module) {)`) puts `qa/<module>.md` into `git status`, `classify()`
-(`qa-update.js:220 (function classify(files, mods) {)`) then counts the module as fresh, so `/commit-push` Step 5 prints `OK` while
-Step 9's `QA_SKIP=1` disarms the pre-commit QA check (`git-hooks/qa-checks.js`) — no layer left checking. The constraint is a Decision in `qa/skills.md`.
+**Never write here, and never guess whose edit it was.** `--detect` reads the working tree, which every
+concurrent session in the repo shares, so it says *that* a module is stale, not who made it stale or whether
+the change is committed. Naming the module is right in every case. A write would hide the problem: a
+scaffolded `qa/<module>.md` makes the module count as fresh, so `/commit-push` Step 5 prints `OK` while
+Step 9's `QA_SKIP=1` has the pre-commit check off. The constraint is a Decision in `qa/skills.md`.
 
 ## Output
 

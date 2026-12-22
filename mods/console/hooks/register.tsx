@@ -258,9 +258,9 @@ async function checkHealth($: EngineInterface): Promise<Health> {
   if (upd?.exitCode === 0) {
     lines = [...lines.filter(a => !a.startsWith('UPDATE:')), ...upd.stdout.split('\n').filter(a => a.startsWith('UPDATE:'))]
   }
-  // Reminders exist only here: nothing writes them to the session-start file.
+  // Reminders are read live; the new-model one is in the session-start file too, so drop that copy.
   const rem = await $.process.run(['node', `${home}/.claude/scripts/watch.js`, '--reminders'], { timeoutMs: 10_000 }).catch(() => null)
-  if (rem?.exitCode === 0) lines = [...lines, ...rem.stdout.split('\n').filter(a => a.startsWith('REMIND:'))]
+  if (rem?.exitCode === 0) lines = [...lines.filter(a => !a.startsWith('REMIND:')), ...rem.stdout.split('\n').filter(a => a.startsWith('REMIND:'))]
   const alerts: Alert[] = lines
     .filter(a => !a.startsWith('Uncommitted:'))
     .map(text => ({ kind: KINDS.find(k => k.test(text))!.kind, text }))

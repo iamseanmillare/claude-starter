@@ -2,7 +2,7 @@
 name: done-checker
 description: "Independent checker for a build's done list (skills/shared/done-list.md). Given the list file, how to reach the work and a scratch folder, tests each line against the running app or the files — Playwright for UI, commands for the rest — and returns PASS or FAIL per line with evidence. Writes only into the scratch folder; never edits the project."
 model: sonnet
-effort: high
+effort: medium
 tools: Read, Grep, Glob, Bash, Write
 ---
 

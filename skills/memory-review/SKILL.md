@@ -1,7 +1,7 @@
 ---
 name: memory-review
 model: opus
-effort: high
+effort: low
 description: "Weekly memory review: read-only agents check rinnegan entries against current files, a second agent re-checks every proposed change, the user approves one sheet, and review.js applies it. Started by /digest when due, or by hand ('run the memory review')."
 user_invocable: true
 ---
@@ -12,7 +12,7 @@ Arguments are passed as: $ARGUMENTS
 
 Keeps memory true. Agents judge, the user decides, `rinnegan/review.js` is the only writer. **Nothing leaves memory without the user's approval** (`rinnegan/CLAUDE.md`: notes leave only by a human call). Never edit the four data files (`rinnegan/patterns.json`, `ontology.json`, `references.json`, `solutions.json`) yourself during a review.
 
-`--full` reviews every live entry. Without it, `review.js collect` takes the entries added or changed since the last review plus the most shown, and does a full review when no review is on record.
+`--full` reviews every live entry. Without it, `review.js collect` takes the entries added or changed since the last review plus the most shown (and, on a month's first review, every tool lesson), and does a full review when no review is on record.
 
 ## Step 0: Where it stands
 
@@ -32,7 +32,7 @@ Also run `node ~/.claude/rinnegan/journal-analytics.js --shown` and read its `Pi
 
 ## Step 2: Verify (parallel, read-only)
 
-Spawn one `memory-verifier` agent per batch file, **all in one message** so they run together. Brief each with exactly: `Verify mode. Batch: ~/.claude/cache/rinnegan/review/batches/NN.json. Return one verdict per entry.`
+Spawn one `memory-verifier` agent per batch file, in one message so they run together, no more at once than `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` allows; start each remaining batch as one returns, including any refused for the limit. Brief each with exactly: `Verify mode. Batch: ~/.claude/cache/rinnegan/review/batches/NN.json. Return one verdict per entry.`
 
 As each agent returns, save its fenced `json` block **verbatim** with the Write tool to `~/.claude/cache/rinnegan/review/verdicts/NN.json` (same `NN` as its batch). Do not edit a verdict, add one, or fill in for a missing one.
 
@@ -40,7 +40,7 @@ When every batch has a file, run `node ~/.claude/rinnegan/review.js flagged`. If
 
 ## Step 3: Second opinion (parallel, read-only)
 
-`flagged` writes `~/.claude/cache/rinnegan/review/check-batches/NN.json`. Spawn one `memory-verifier` per file with `model: opus`, all in one message, briefed: `Check mode. Batch: ~/.claude/cache/rinnegan/review/check-batches/NN.json. Judge each proposed action from scratch.` Never pass it the first agent's reasons. Save each reply verbatim to `~/.claude/cache/rinnegan/review/checks/NN.json`. No check-batch files means nothing was flagged: go straight to step 4.
+`flagged` writes `~/.claude/cache/rinnegan/review/check-batches/NN.json`. Spawn one `memory-verifier` per file with `model: opus` and `effort: high` (the agent file's medium is for verify mode), under the same limit, briefed: `Check mode. Batch: ~/.claude/cache/rinnegan/review/check-batches/NN.json. Judge each proposed action from scratch.` Never pass it the first agent's reasons. Save each reply verbatim to `~/.claude/cache/rinnegan/review/checks/NN.json`. No check-batch files means nothing was flagged: go straight to step 4.
 
 ## Step 4: Sheet
 

@@ -22,6 +22,7 @@ Always verify after write: `new RegExp(data["entry-name"].match).test("sample in
 ## Connections
 
 - **Rinnegan bridge:** Repeated cache hits or platform gotchas with deeper context → candidate for rinnegan pattern (see `~/.claude/rinnegan/CLAUDE.md` Error-Cache Bridge). Rinnegan patterns with regex-matchable triggers → candidate for error-cache entry.
+
 ## Manual Lookup
 
 Search cache entries by key name, tag, or `fix` text — prints `[key] fix` for each match:

@@ -54,10 +54,12 @@ export const modelName = (id: string) => {
 // tokens, not money.
 type Price = [input: number, output: number, cacheRead: number, cacheWrite: number]
 const PRICES: [RegExp, Price][] = [
+  [/(fable|mythos)-5-2/, [8, 40, 0.2, 16]],
   [/(fable|mythos)-5-1/, [10, 50, 0.25, 20]],
   [/fable|mythos/, [10, 50, 1, 20]],
-  [/opus-5-5/, [4, 20, 0.2, 8]],
+  [/opus-5-[56]/, [4, 20, 0.2, 8]],
   [/opus/, [5, 25, 0.5, 10]],
+  [/sonnet-5-[56]/, [2, 10, 0.1, 4]],
   [/sonnet-5/, [2, 10, 0.2, 4]],
   [/sonnet/, [3, 15, 0.3, 6]],
   [/haiku-5-5/, [0.1, 0.5, 0.01, 0.2]],
@@ -72,7 +74,7 @@ export type Usage = { input_tokens?: number; output_tokens?: number; cache_read_
 export const promptOf = (u: Usage) => (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0)
 export const costOf = (model: string, u: Usage) => {
   const id = model.toLowerCase()
-  const [i, o, r, w] = promptOf(u) > HAIKU_LONG_PROMPT && /haiku-5-5/.test(id) ? HAIKU_LONG : PRICES.find(([re]) => re.test(id))?.[1] ?? PRICES[2]![1]
+  const [i, o, r, w] = promptOf(u) > HAIKU_LONG_PROMPT && /haiku-5-5/.test(id) ? HAIKU_LONG : PRICES.find(([re]) => re.test(id))?.[1] ?? PRICES[3]![1]
   return ((u.input_tokens || 0) * i + (u.output_tokens || 0) * o + (u.cache_read_input_tokens || 0) * r + (u.cache_creation_input_tokens || 0) * w) / 1e6
 }
 // Haiku 4.5 and the Claude 3 models have a 200K window; the rest, 1M.

@@ -38,6 +38,7 @@ rinnegan/
 ├── tag-digest.test.js          writes the session reference only: no link fields, other files untouched (sandbox USERPROFILE)
 ├── handoff.js                  reads digests/ → picks last 3 for this project → "where we left off" sticky note, plus the project's open items and, in a client folder, client-status.js's block
 ├── client-status.js          reads a client's context/status.md (~/projects/clients/<client>/) → its tasks, overdue and due-soon items, stale waits; handoff.js appends it in a client folder; --items gives Console every client's lines with priorities
+├── client-status.test.js     --check suite: planted faults in a throwaway HOME
 ├── open-items.js               the one reader of open-items/<project>.json (handoff.js and the Console mod use it); --add and --done, its two between-digest writes
 ├── open-items.test.js          the --add contract, on a copy of the script in a temp tree
 ├── merge.js                    merge two entries into one (union fields, delete source)

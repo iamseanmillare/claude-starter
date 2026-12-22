@@ -361,7 +361,7 @@ const tests = {
       const settings = readJSON(path.join(CLAUDE_DIR, 'settings.json'));
       if (!settings) return { pass: false, detail: 'settings.json not found' };
       const standards = readJSON(path.join(CACHE_DIR, 'standards.json'));
-      const expected = standards ? standards.model : 'claude-opus-5-5';
+      const expected = standards ? standards.model : 'claude-opus-5-6';
       const { model, source } = effectiveModel(settings, CLAUDE_DIR);
       const pass = sameModel(model, expected);
       const aliasNote = pass && model !== expected && isBareAlias(model) ? ` (alias of ${expected})` : '';

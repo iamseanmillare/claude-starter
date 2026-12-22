@@ -1,7 +1,7 @@
 ---
 name: digest
 model: opus
-effort: high
+effort: low
 description: "Summarize current session from live context and save to rinnegan/digests/"
 user_invocable: true
 ---
@@ -131,7 +131,7 @@ node ~/.claude/rinnegan/tag-digest.js <digest-path>
 ```
 
 - **No summary rebuild.** `handoff.js` reads `digests/` directly at SessionStart, so writing the digest file **is** publishing it to the next session's handoff, for the primary and every secondary project alike.
-- `tag-digest.js` creates (or, on a re-run, replaces) the session's reference entry in `references.json` if the digest meets quality thresholds. It writes no links and touches no other file. Manual digests (`source` = `skill`, or `replay` on older files) are tagged **unconditionally in practice**: `manualMinDecisions` is `0` (`tag-digest.js:27 (manualMinDecisions: 0,)`), so the OR-branch at `:41` passes for any digest carrying a `decisions` array at all — even an empty one — and the "too short" return at `:44` is unreachable. Auto digests need ≥ 10 turns **and** ≥ 2 decisions (`tag-digest.js:47-50`).
+- `tag-digest.js` creates (or, on a re-run, replaces) the session's reference entry in `references.json`. It writes no links and touches no other file. A `/digest`-written file is always tagged.
 
 ## Post-Digest: Reconcile Open Items
 
@@ -250,7 +250,7 @@ and QA land in the same commit. `--cp` always implies the QA refresh — it can 
 - `rejected` = proposals the user explicitly declined or said no to — what the next session must not propose again
 - `files_touched` = files actually edited, not just read
 - `bugs_fixed` = actual bugs found and fixed this session (not features, not refactors). Each entry needs a unique snake_case key, the symptom, root cause, fix, a reusable pattern category, `trigger` (3-5 plain-words symptom phrases so the fix surfaces when the symptom is described later), and `error_signature` when a command failed. Set to `[]` if no bugs were fixed.
-- `source: "skill"` marks a `/digest`-written file. Digests are told apart by its *value*, never by its absence: `"skill"` (`/digest`, the only writer), `"replay"` (older files from the retired replay skill), and `"auto"` (the removed `digest.js`; those files sit in `digests/archive/`, which no reader lists, so they hold no handoff seat). `tag-digest.js:37 (var MANUAL_SOURCES = ['skill', 'replay'];)` treats the first two as manual and holds `"auto"` to the stricter bar — a presence check (`if (!digest.source)`) never fires, and its inverse (`if (digest.source)`) waves regex digests straight through the manual bar
+- `source: "skill"` marks a `/digest`-written file. `tag-digest.js` reads that exact value to treat the digest as manual, so never change or omit it
 - `project_context` captures durable project reference data (stack, credentials, people, blockers, decisions, URLs). Only populate when CWD is inside a known project — skip for dotfiles/personal/general sessions. Include credentials as redacted IDs (e.g. "AC946512..."), never full secrets. This data survives digest archival via rinnegan reference entries.
 - `agent`, `model`, `model_provider`, `model_family`, `reasoning_effort`, `cli`, `cli_version`: **source these by running `node ~/.claude/rinnegan/runtime-meta.js`** and copying its output — do not guess. It captures the real session model including a per-session `/model` override (e.g. `claude-opus-5`), not the settings default.
 - `captured_by`: the model THIS skill runs on — read it from this file's `model:` frontmatter (e.g. `sonnet`, `opus`). It distinguishes which model produced the capture, since `model` above is the session model, not the skill's execution model.

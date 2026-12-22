@@ -12,6 +12,7 @@ only: no rates, pay, or how a client was won.
 ├── context/          # created when the first email, chat or meeting is filed
 │   ├── status.md     # what is happening now: open tasks, waiting on, open questions
 │   ├── decisions.md  # confirmed decisions only, each linked to its log file
+│   ├── decisions-archive.md  # finished decisions moved out by a records review; kept, not binding
 │   └── log/          # YYYY-MM-DD-<email|chat|meeting|note>-<topic>.md, one per event
 └── {project}/        # the work itself
     ├── CLAUDE.md     # only if the project has non-obvious rules; it overrides this file
@@ -49,10 +50,16 @@ When the user pastes an email, chat or meeting notes:
    - **Action items**, each with an owner
    - **Original**: the pasted text, unedited
 2. Copy confirmed decisions into `decisions.md`, each linked to its log file. A decision that
-   reverses an earlier one replaces that line; the log keeps the history.
+   reverses an earlier one replaces that line; the log keeps the history, and a reversal is always
+   added. Add any other only when someone doing later work would get it wrong without the line: a
+   standing rule, who approves or owns something, a name, amount, date or wording others must follow,
+   or a choice someone could undo by mistake. A one-off choice that is over once done (a moved meeting,
+   how a fix was made) stays in the log only. Unsure: add it.
 3. Update `status.md`: close finished tasks, add new ones, update waiting-on.
 4. Run the `client-ea` agent in filed mode on the new log file, and apply the
-   `status.md` changes it lists once checked.
+   `status.md` changes it lists once checked. A fix that removes or rewrites a `decisions.md` line,
+   changes `profile.md` or deletes a to-do the user did not name as done: show him the old and new text
+   and apply it only on his yes.
 
 `context/` is never tracked in git.
 
@@ -61,7 +68,7 @@ When the user pastes an email, chat or meeting notes:
 Sessions and `~/.claude/rinnegan/client-status.js` read it by its labels, so keep them:
 
 - One `## <project>` heading per project, then bold labels on their own line with `- ` bullets under them.
-- A to-do is one short line: the place, then the action, then any `(after: …)`, `(due …)` and the log
+- A to-do is one short line, at most 250 characters without its links: the place, then the action, then any `(after: …)`, `(due …)` and the log
   link. Steps, IDs and background go in the log file, not the bullet.
 - To-dos for the same place that are done in one sitting in the same tool are one bullet, keeping the
   earliest `(due …)`, the higher label (`To do` over `Next builds`) and every log link. A blocked
@@ -82,7 +89,10 @@ only the named client's folder and reports; the main session decides and edits.
 
 - **Before starting a to-do** from `status.md`, run it in task mode with the client folder,
   the to-do, and the user's instruction for it. Act on its verdict: on "stop and ask", ask the user
-  before doing the work. Skip it for a question or a read that changes nothing.
+  before doing the work. On "proceed with care", say in the closing message how each condition was met.
+  Run it before anything sent, published, deleted, paid for, shared, or changed in a client's live
+  system, and before any build. Skip it for a question, a read, a private draft, or an edit to our own
+  files that can be undone. A reply goes to `reply-writer` instead, below. Unsure: run it.
 - **After filing** an email, chat or meeting, run it in filed mode (step 4 above).
 
 A session opened in a client folder starts with its tasks, overdue and due-soon items, and waits

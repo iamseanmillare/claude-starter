@@ -74,10 +74,7 @@ Entries do not point at each other. Recall reaches an entry by its own trigger w
 | `tools` | string array | `/digest`, by hand | Tools, platforms, libraries or shells the note involves, lowercase (`airtable`, `claude-code`, `node`). A project's **community** is the tools at least 2 of its own live notes list here. |
 | `teaches` | string array | same | Subset of `tools` the note is mainly about: how that tool behaves, a bug or limit in it, the right way to use it, useful in a different project. A note teaching a tool in the current project's community skips the cross-project penalty. Usually empty; never on a session summary. |
 
-There is no confidence score and no decay. Measured on sandbox copies of the brain, restoring
-everything decay had put away left useless notes on real prompts within noise and let "what did we
-decide" questions reach the session summary 19 of 20 times instead of 0 (`qa/rinnegan/data.md` Decisions).
-Notes leave only by a human call.
+There is no confidence score and no decay (why: `qa/rinnegan/data.md` Decisions). Notes leave only by a human call.
 
 ### Optional Pattern Fields
 

@@ -17,7 +17,9 @@
  *        node client-status.js --items [cwd]   prints { project, items } for Console's To-Do:
  *                                              every client's lines, each with its project card
  *                                              and `mine` when it belongs in this folder's To-Do
- * Module: require('./client-status').clientDir(cwd) / .load(dir, cwd?) / .render(status, today) / .items(status, today)
+ *        node client-status.js --check <client folder>   prints what a script can count for client-ea:
+ *                                              too-long, unlabelled and unexplained-parked bullets, broken log links
+ * Module: require('./client-status').clientDir(cwd) / .load(dir, cwd?) / .render(status, today) / .items(status, today) / .check(dir)
  */
 
 var fs = require('fs');
@@ -25,6 +27,8 @@ var path = require('path');
 
 var CLIENTS_DIR = path.join(require('os').homedir(), 'projects', 'clients');
 var TODO_LABELS = /^(to do|my to do|in progress|next builds)\b/i;
+var OTHER_LABELS = /^(waiting|parked|keep in mind)\b/i;
+var BULLET_MAX = 250; // a to-do's length without its links (~/projects/clients/CLAUDE.md "status.md format")
 var DUE_SOON_DAYS = 7;
 var WAITING_STALE_DAYS = 7;
 // Shares the first prompt's hook output (10,000-char cap) with the recall block and
@@ -156,12 +160,37 @@ function allItems(today) {
   }, []);
 }
 
+// One line per problem that needs no judgement; meaning (duplicates, conflicts) is client-ea's.
+function check(dir) {
+  var out = [];
+  ['status.md', 'decisions.md'].forEach(function(name) {
+    var text, label = '';
+    try { text = fs.readFileSync(path.join(dir, 'context', name), 'utf8'); } catch (e) { return; }
+    text.split('\n').forEach(function(l, i) {
+      function flag(kind) { out.push(name + ':' + (i + 1) + ' ' + kind); }
+      if (/^##\s/.test(l)) { label = ''; return; }
+      var b = l.match(/^\*\*(.+?)\*\*\s*$/);
+      if (b) { label = b[1].trim(); return; }
+      if (!/^-\s/.test(l)) return;
+      (l.match(/\]\(log\/[^)#]+/g) || []).forEach(function(m) {
+        if (!fs.existsSync(path.join(dir, 'context', m.slice(2)))) flag('BROKEN LINK (' + m.slice(2) + ')');
+      });
+      if (name !== 'status.md') return;
+      var words = l.slice(2).replace(/\[[^\]]*\]\([^)]*\)/g, '').replace(/[\s—,]+$/, '');
+      if (words.length > BULLET_MAX && !/^keep in mind\b/i.test(label)) flag('TOO LONG (' + words.length + ' characters, limit ' + BULLET_MAX + ')');
+      if (!TODO_LABELS.test(label) && !OTHER_LABELS.test(label)) flag('UNKNOWN LABEL (' + (label || 'none') + ')');
+      if (/^parked\b/i.test(label) && !/\(after:/i.test(l)) flag('PARKED, NO UNBLOCKER');
+    });
+  });
+  return out;
+}
+
 function localToday() {
   var d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
-module.exports = { clientDir: clientDir, load: load, render: render, items: items, localToday: localToday };
+module.exports = { clientDir: clientDir, load: load, render: render, items: items, check: check, localToday: localToday };
 
 if (require.main === module) {
   if (process.argv[2] === '--items') {
@@ -172,6 +201,13 @@ if (require.main === module) {
     var top = here && path.resolve(process.argv[3] || process.cwd()) === here ? path.basename(here) : null;
     var all = allItems(localToday()).map(function(it) { return Object.assign(it, { mine: it.project === project || it.client === top }); });
     process.stdout.write(JSON.stringify({ project: project, items: all }) + '\n');
+  } else if (process.argv[2] === '--check') {
+    var target = process.argv[3] && clientDir(process.argv[3]);
+    if (!target || !fs.existsSync(path.join(target, 'context', 'status.md'))) {
+      process.stderr.write('no context/status.md for: ' + (process.argv[3] || '(no folder given)') + '\n');
+      process.exit(1);
+    }
+    process.stdout.write((check(target).join('\n') || 'clean') + '\n');
   } else {
     var dir = clientDir(process.argv[2]);
     if (dir) process.stdout.write(render(load(dir, process.argv[2] || process.cwd()), localToday()));
