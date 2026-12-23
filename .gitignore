@@ -58,6 +58,8 @@ usage-data/
 # carries an identity hash — neither is authored here and neither belongs in a commit
 skills/synced/
 policy-limits.json.stamp.json
+# Claude Code's built-in Buddy pet: its data file holds the account id
+cc-plugin-buddy/
 # skills/.trash/ holds bundled-skill copies Claude Code parks when it updates them;
 # rm-guard/ is its rm stand-in for hosted sessions (named so in its rm script's header). It rebuilds both
 skills/.trash/

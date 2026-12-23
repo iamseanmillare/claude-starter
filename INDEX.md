@@ -11,7 +11,7 @@ Quick-reference for finding files, paths, and entry points. Read this instead of
 ├── .gitignore                          gitignore for this repo
 ├── INDEX.md                            THIS FILE — file map + paths
 ├── docs/
-│   └── system-map/                     Dotfiles System Map: index.html + hooks-flow.png + build-index-map.png. Gitignored, local only. Open index.html in a browser and edit it in place
+│   └── system-map/                     Dotfiles System Map: index.html. Gitignored, local only. Open index.html in a browser and edit it in place
 ├── hooks/                              all hook scripts
 │   ├── session-notify.sh               SessionStart: syntax sweep, guard self-coverage, critical preflight smoke, uncommitted-work scan, security alerts
 │   ├── rinnegan-session.sh             SessionStart: lint + build-index + embeddings + health check
@@ -89,7 +89,7 @@ Quick-reference for finding files, paths, and entry points. Read this instead of
 ```
 
 CC-runtime dirs (not tracked, managed by Claude Code):
-`backups/ bridge-spawn/ cache/ daemon/ debug/ dev-mods/ downloads/ feedback/ file-history/ ide/ image-cache/ jobs/ logs/ paste-cache/ plans/ plugins/ projects/ remote/ rm-guard/ session-env/ sessions/ shell-snapshots/ state/ tasks/ telemetry/ todos/ uploads/ usage-data/` + `daemon.*` `daemon*.log` `*.synced-at` `mcp-refresh-*.lock*` + `*.json` runtime caches.
+`backups/ bridge-spawn/ cache/ cc-plugin-buddy/ daemon/ debug/ dev-mods/ downloads/ feedback/ file-history/ ide/ image-cache/ jobs/ logs/ paste-cache/ plans/ plugins/ projects/ remote/ rm-guard/ session-env/ sessions/ shell-snapshots/ state/ tasks/ telemetry/ todos/ uploads/ usage-data/` + `daemon.*` `daemon*.log` `*.synced-at` `mcp-refresh-*.lock*` + `*.json` runtime caches.
 
 ## Hook Chain
 

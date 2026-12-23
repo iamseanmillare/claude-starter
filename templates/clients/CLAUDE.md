@@ -15,6 +15,7 @@ only: no rates, pay, or how a client was won.
 │   ├── decisions-archive.md  # finished decisions moved out by a records review; kept, not binding
 │   └── log/          # YYYY-MM-DD-<email|chat|meeting|note>-<topic>.md, one per event
 └── {project}/        # the work itself
+    ├── profile.md    # facts for this project only (setup, contacts, its own writing rules); read it when the work belongs to it
     ├── CLAUDE.md     # only if the project has non-obvious rules; it overrides this file
     └── files/        # attachments: screenshots, PDFs, exports
 ```
@@ -74,13 +75,10 @@ Sessions and `~/.claude/rinnegan/client-status.js` read it by its labels, so kee
   earliest `(due …)`, the higher label (`To do` over `Next builds`) and every log link. A blocked
   (`Parked` or `Waiting on`) to-do stays its own bullet.
 - The user's own work goes under `**To do**`, `**In progress**` or `**Next builds**`. Someone
-  else's goes under a label starting `**Waiting on`. `**Parked**` and `**Keep in mind**` are not tasks.
+  else's goes under `**Parked**` (a label starting `**Waiting on` is still read). `**Parked**` and `**Keep in mind**` are not tasks.
 - A deadline is written `(due YYYY-MM-DD)` in the bullet. A bullet links its log file as
   `[YYYY-MM-DD](log/...)`; that date is how long a wait has been open.
 - A finished task is deleted from the file, not ticked.
-- Exception: a blocked task someone is waiting on the user to deliver, in an area the profile's
-  `**I own**` line names, stays under `**To do**`, worded as the chase:
-  "ask X for Y, then do Z". The user owning the area is not enough on its own.
 
 ## Executive assistant
 

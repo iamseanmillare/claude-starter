@@ -57,6 +57,8 @@ rinnegan/
 │   │                           every version answers them in isolated headless runs, a separate
 │   │                           model grades blind.
 │   ├── README.md               how to run one, and the ways this harness produced a wrong answer
+│   ├── cases/<name>/<case>/    case.json + files/: saved test cases of a skill or agent, made-up data only (tracked)
+│   ├── reply-writer-cases.js   its made-up client folder, cases, known answers and the samples that test the judges
 │   ├── gate.js                 closeness-gate comparison; newer shape, adds 60 real past prompts
 │   ├── check.js                the Haiku check, scored against gate.js's graded notes
 │   ├── fixes.js                fix suggestions on failed commands: today vs local model vs Haiku
