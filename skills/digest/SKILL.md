@@ -222,7 +222,9 @@ absolute paths, since its Glob does not expand `~`. Never pass your summary of t
 
 Open each proposed patch's evidence yourself, then show the user the ones that hold up as one list: file,
 old and new text, why. Apply a patch only on the user's yes; behaviour patches never go in unasked. Patches
-The user declines go in this digest's `rejected`: rewrite the digest file to add them. No instruction file touched → no audit. If the Agent tool
+The user declines go in this digest's `rejected`: rewrite the digest file to add them. After applying patches,
+update any `qa/` line they made untrue; do not audit the same files again in this run (the next `/digest` that
+touches them does). No instruction file touched → no audit. If the Agent tool
 is unavailable, say the audit did not run.
 
 ## Post-Digest: Memory Review
@@ -238,7 +240,9 @@ Last step, after everything above (and after `--cp`'s commit when given). Run `n
 ## --cp Flag
 
 If invoked with `--cp` (e.g. `/digest --cp`): after the digest + QA update + post-digest scripts
-complete, run the `/commit-push` skill to commit and push. Digest has already refreshed QA, so code
+complete, run the `/commit-push` skill to commit and push. When the instruction audit has patches to show, stop and
+ask first, and commit only after the user's answer is applied, so the fixes land in the same commit instead of
+leaving a second one to ask for. No patches: commit without asking. Digest has already refreshed QA, so code
 and QA land in the same commit. `--cp` always implies the QA refresh — it can never ship un-refreshed.
 
 ## Rules
