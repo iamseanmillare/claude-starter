@@ -37,7 +37,7 @@ export type Brain = { live: number; total: number; archived: number; resolved: n
 export type NewMail = { projects: { name: string; emails: number }[]; check: 'ok' | 'stale' | 'failed' | null }
 // One drafted meeting this folder shows (`triage.js meetings pending`): client null when the
 // matcher found none, so it shows in every folder.
-export type MeetingDue = { folder: string; client: string | null; project: string | null }
+export type MeetingDue = { folder: string; client: string | null; project: string | null; waiting?: string } // waiting: the name of a call whose video has not arrived
 // One MCP server called this session (the app's own ccd_* tools left out): server is its id in
 // mcp__<server>__<tool>, name its display name, tools the tools it called, most used first.
 export type Connector = { server: string; name: string; tools: string[]; calls: number }

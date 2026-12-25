@@ -58,9 +58,9 @@ When the user pastes an email, chat or meeting notes:
    how a fix was made) stays in the log only. Unsure: add it.
 3. Update `status.md`: close finished tasks, add new ones, update waiting-on.
 4. Run the `client-ea` agent in filed mode on the new log file, and apply the
-   `status.md` changes it lists once checked. A fix that removes or rewrites a `decisions.md` line,
+   `status.md` changes it lists once checked, merges of related to-dos included. A fix that removes or rewrites a `decisions.md` line,
    changes `profile.md` or deletes a to-do the user did not name as done: show him the old and new text
-   and apply it only on his yes.
+   and apply it only on his yes. A merge that keeps every part is not a deletion: apply it and name it in the closing message.
 
 `context/` is never tracked in git.
 
@@ -71,9 +71,16 @@ Sessions and `~/.claude/rinnegan/client-status.js` read it by its labels, so kee
 - One `## <project>` heading per project, then bold labels on their own line with `- ` bullets under them.
 - A to-do is one short line, at most 250 characters without its links: the place, then the action, then any `(after: …)`, `(due …)` and the log
   link. Steps, IDs and background go in the log file, not the bullet.
-- To-dos for the same place that are done in one sitting in the same tool are one bullet, keeping the
-  earliest `(due …)`, the higher label (`To do` over `Next builds`) and every log link. A blocked
-  (`Parked` or `Waiting on`) to-do stays its own bullet.
+- **Related to-dos are one bullet**, so the list stays short. Merge two in the same project when they are done in one
+  sitting in the same tool for the same place, or when they serve the same place or goal and have the same
+  `(due …)` or none. The same date alone is not enough. The merged bullet names every part and keeps the earliest `(due …)`,
+  the higher label (`To do` over `Next builds`) and every log link.
+  - Never merge a blocked task with one the user can do now, or a repeating task with a one-off. Two `Parked` tasks
+    merge only when they wait on the same person.
+  - No merge that would pass 250 characters by dropping a part, a limit or an `(after: …)`.
+  - Before merging, copy each old bullet, word for word, under `## Merged to-dos` in the log file being filed.
+  - In a `Parked` merge, link the new log as `[merged](log/...)`, not with a date, so the wait keeps its age.
+  - When one part is done, remove only that part from the bullet.
 - The user's own work goes under `**To do**`, `**In progress**` or `**Next builds**`. Someone
   else's goes under `**Parked**` (a label starting `**Waiting on` is still read). `**Parked**` and `**Keep in mind**` are not tasks.
 - A deadline is written `(due YYYY-MM-DD)` in the bullet. A bullet links its log file as

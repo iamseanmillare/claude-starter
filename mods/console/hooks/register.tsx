@@ -617,32 +617,35 @@ function triageLine(m: NewMail): string | null {
 }
 
 // Drafted meetings this folder shows (`triage.js meetings pending <cwd>`): its client's, and
-// every one with no client. Read-only. null when the read fails, so refresh keeps the last lines.
+// every one with no client, plus the calls still waiting for their video. Read-only. null when the read fails, so refresh keeps the last lines.
 async function meetingItems($: EngineInterface): Promise<MeetingDue[] | null> {
   const home = (await $.env.get('HOME')) ?? ''
   const r = await $.process.run(['node', `${home}/.claude/triage/triage.js`, 'meetings', 'pending', await $.session.cwd()], { timeoutMs: 10_000 }).catch(() => null)
   try {
     const out = JSON.parse(r?.stdout ?? '')
     if (!Array.isArray(out.meetings)) return null
-    return (out.meetings as { folder?: unknown; client?: unknown; project?: unknown }[]).map(m => ({
+    const waiting = (Array.isArray(out.waiting) ? out.waiting : []) as { folder?: unknown; name?: unknown }[]
+    return [...(out.meetings as { folder?: unknown; client?: unknown; project?: unknown }[]).map(m => ({
       folder: String(m.folder),
       client: typeof m.client === 'string' ? m.client : null,
       project: typeof m.project === 'string' ? m.project : null,
-    }))
+    })), ...waiting.map(m => ({ folder: String(m.folder), client: null, project: null, waiting: String(m.name) }))]
   } catch { return null }
 }
 
 // The band's meeting words: matched meetings by their project (else client), and a second line
-// for the ones with no client, which /triage asks about.
+// for the ones with no client, which /triage asks about. A third names the calls whose video is missing.
 function meetingLines(m: MeetingDue[]): string[] {
   const counts = new Map<string, number>()
   for (const x of m) if (x.client) counts.set(x.project ?? x.client, (counts.get(x.project ?? x.client) ?? 0) + 1)
   const n = (k: number) => `${k} meeting${k === 1 ? '' : 's'}`
   const ready = [...counts].map(([name, k]) => (counts.size === 1 ? `${name} · ${n(k)}` : `${name} ${k}`)).join(' · ')
-  const loose = m.filter(x => !x.client).length
+  const loose = m.filter(x => !x.client && !x.waiting).length
+  const waiting = m.flatMap(x => (x.waiting ? [x.waiting] : []))
   return [
     ...(ready ? [`Meeting ready · ${ready} — run /triage`] : []),
     ...(loose ? [`${loose === 1 ? 'Meeting needs' : `${loose} meetings need`} a client — run /triage`] : []),
+    ...(waiting.length ? [`${waiting.length === 1 ? 'Meeting waiting for its video' : `${waiting.length} meetings waiting for their video`} · ${waiting.join(' · ')} — is the laptop on?`] : []),
   ]
 }
 
@@ -1007,7 +1010,7 @@ export const register: Register = on => {
         )}
         {meet.map(line => (
           <Box key={line} flexDirection="row" alignItems="center" gap={1}>
-            {Svg ? <Svg source={TRIAGE_MARK} alt="Meeting ready" /> : <Text color={INK.M}>◆</Text>}
+            {Svg ? <Svg source={TRIAGE_MARK} alt={line.includes(' waiting for ') ? 'Meeting waiting' : 'Meeting ready'} /> : <Text color={INK.M}>◆</Text>}
             <Text color={INK.M}>{line}</Text>
           </Box>
         ))}
