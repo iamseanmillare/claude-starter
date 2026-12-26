@@ -54,7 +54,7 @@ Quick-reference for finding files, paths, and entry points. Read this instead of
 │       ├── smoke.js                    functional smoke suite (`--critical` at every SessionStart; full suite by hand)
 │       ├── model-alias.js              model alias equivalence + effective default model, for smoke.js
 │   ├── reply-writer.md                 read-only drafter of replies and nudges for one ~/projects/clients/ folder, in the client's style from profile.md; never sends
-│   ├── client-ea.md                    read-only executive assistant for one ~/projects/clients/ folder: checks a to-do (task mode) or a new filing (filed mode, plus housekeeping) against decisions.md, logs and status.md
+│   ├── client-ea.md                    read-only executive assistant for one ~/projects/clients/ folder: checks a to-do (task mode) or a new filing (filed mode, plus housekeeping) against decisions.md, logs and status.md; a records review (review mode) traces every to-do's history and proposes cleanups
 │   ├── instructions-auditor.md         read-only editor: audits skill and agent instruction files against the repo, other instructions and past transcripts; proposes patches
 │   ├── qa-reviewer.md                  read-only reviewer: checks a diff against the qa/ spec that owns it (Features, Mechanisms, Decisions, Limitations, [sec]/[hot]) and runs shell/regex changes on real data
 │   ├── done-checker.md                 independent checker for a build's done list (skills/shared/done-list.md): Playwright or commands per line, PASS or FAIL with evidence; writes only to its scratch folder
