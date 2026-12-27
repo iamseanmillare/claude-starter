@@ -17,8 +17,9 @@ export type Priority = 'critical' | 'high' | 'medium' | 'low' | 'pending'
 export type OpenItem = { id: string; text: string; state: 'todo' | 'doing' | 'done'; priority: Priority; health?: boolean; project?: string; working?: boolean; client?: boolean; note?: string }
 // One session-start alert line, sorted by its prefix (security, health, hooks, other).
 export type Alert = { kind: string; text: string }
-// A PreToolUse hook that crashed or timed out this session, so its tool calls ran unguarded.
-export type HookCrash = { hook: string; times: number; detail: string }
+// A hook that crashed or timed out this session: PreToolUse (its tool calls ran unguarded) or, with
+// atStart, SessionStart (its checks may not have run).
+export type HookCrash = { hook: string; times: number; detail: string; atStart: boolean }
 // recall: rinnegan's per-prompt marker after the last prompt; unknown before the first one.
 // server: statusline.js's computer line (not on a Mac); null when it printed none.
 export type Server = { disk: number; diskGB: string; drive: string; memory: number }

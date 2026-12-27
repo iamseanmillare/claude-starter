@@ -139,8 +139,8 @@ function items(s, today) {
 }
 
 // Every client folder's items, each with `project`: the open-items list its `## <project>`
-// heading names (acme-co for "Acme Co", when projects.json has that tag), else the
-// client's own folder name, so a client with several companies gets one card per company.
+// heading names (its projects.json entry's `company`, else its tag), else the client's own
+// folder name, so projects that name the same company share one card.
 function allItems(today) {
   var listOf = require('./open-items').listOf;
   var tags = {};

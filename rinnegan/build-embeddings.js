@@ -12,6 +12,7 @@
  * Usage:
  *   node build-embeddings.js          — incremental build
  *   node build-embeddings.js --force  — re-embed everything
+ *   node build-embeddings.js --background — start the build detached and return at once (session start)
  *   require('./build-embeddings').buildEmbeddings({ quiet: true })
  */
 
@@ -157,13 +158,17 @@ async function buildEmbeddings(opts = {}) {
     pending = [];
     windowCount = 0;
   };
-  // A cold rebuild runs far past the SessionStart hook's timeout. Saving after every full batch
+  // A cold rebuild runs for minutes. Saving after every full batch
   // lets a killed run resume: the next run reuses each saved record by its hash. The partial file
   // carries no _fingerprint, so isStale() stays true until a run completes. Temp file then rename,
   // like the final write.
+  // An edited entry still waiting keeps its old vector in the partial file, so searches during the
+  // build still find it; its hash no longer matches, so a resumed run re-embeds it.
+  const waiting = {};
+  for (const t of toEmbed) { const p = existing[t.key]; if (p && (p.hash !== t.hash || p.dhash !== t.dhash)) waiting[t.key] = p; }
   const savePartial = () => {
     fs.mkdirSync(cacheDir, { recursive: true });
-    atomicWrite(indexPath, { _model: MODEL, _dim: DIM, _chunk: CHUNK_SIG, _partial: true, vectors });
+    atomicWrite(indexPath, JSON.stringify({ _model: MODEL, _dim: DIM, _chunk: CHUNK_SIG, _partial: true, vectors: { ...waiting, ...vectors } }));
   };
   let done = 0;
   for (const item of toEmbed) {
@@ -197,7 +202,7 @@ async function buildEmbeddings(opts = {}) {
   };
 
   fs.mkdirSync(cacheDir, { recursive: true });
-  atomicWrite(indexPath, index);
+  atomicWrite(indexPath, JSON.stringify(index)); // compact: indenting puts every number on its own line
   const nVec = Object.values(vectors)
     .reduce((n, r) => n + (Array.isArray(r.vecs) ? r.vecs.length : 1), 0);
   const nDec = Object.values(vectors).reduce((n, r) => n + (Array.isArray(r.dvecs) ? r.dvecs.length : 0), 0);
@@ -215,9 +220,43 @@ function isStale() {
   }
 }
 
+// --background: session start must not wait for indexing, which can outlast its hook timeout. The
+// marker holds the running build's pid and is removed only when that build succeeds, so one left by
+// a dead process means the last build failed: exit 1 then (after starting a new one), and the
+// missing sentinel stamp shows it on the status line. A build still running is left alone.
+const markerPath = path.join(cacheDir, 'embeddings-build.pid');
+const MARKER_NEW_MS = 10e3;       // just created: its pid may not be written yet
+const MARKER_MAX_MS = 60 * 60e3;  // older than this, the pid may belong to another process by now
+
+function markerState() {
+  try {
+    const age = Date.now() - fs.statSync(markerPath).mtimeMs;
+    if (age < MARKER_NEW_MS) return 'running';
+    process.kill(Number(fs.readFileSync(markerPath, 'utf8')) || NaN, 0);
+    return age < MARKER_MAX_MS ? 'running' : 'failed';
+  } catch (e) { return e.code === 'ENOENT' ? 'none' : 'failed'; }
+}
+
+function startBackground() {
+  const state = markerState();
+  if (state === 'running') return 0;
+  fs.mkdirSync(cacheDir, { recursive: true });
+  if (state === 'failed') fs.rmSync(markerPath, { force: true });
+  try { fs.closeSync(fs.openSync(markerPath, 'wx')); } catch (e) { return 0; } // another start won
+  const child = require('child_process').spawn(process.execPath, [__filename, '--marked'], { detached: true, stdio: 'ignore', windowsHide: true });
+  if (!child.pid) return 1;
+  fs.writeFileSync(markerPath, String(child.pid));
+  try { os.setPriority(child.pid, 10); } catch (e) {} // give way to the session that is starting
+  child.unref();
+  return state === 'failed' ? 1 : 0;
+}
+
 module.exports = { buildEmbeddings, isStale, indexPath };
 
 if (require.main === module) {
   const force = process.argv.includes('--force');
-  buildEmbeddings({ force }).catch(e => { console.error(e); process.exit(1); });
+  if (process.argv.includes('--background')) process.exitCode = startBackground();
+  else buildEmbeddings({ force }).then(() => {
+    if (process.argv.includes('--marked')) fs.rmSync(markerPath, { force: true });
+  }).catch(e => { console.error(e); process.exit(1); });
 }

@@ -7,7 +7,8 @@
 //          rinnegan indexes and model, digests, the error-cache rules), so a behaviour pass sees
 //          a realistic machine
 // Both copy cache/security/advisories.json, so security-check.js in the sandbox never starts
-// an osv.dev refresh. Both add projects/demo, an empty git repo, for commit and cwd probes.
+// an osv.dev refresh, and cache/model-check/seen.json, without which model-check.js raises a
+// standing REMIND: line and no sandbox run can reach zero alerts. Both add projects/demo, an empty git repo, for commit and cwd probes.
 //
 // It rebuilds <dir> from scratch, so it deletes only a folder it built itself (MARKER inside);
 // any other existing folder is refused.
@@ -38,6 +39,7 @@ for (const f of files) {
 fs.writeFileSync(path.join(sb, MARKER), '');
 const copyIf = (from, to) => { try { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(from, to); } catch (e) {} };
 copyIf(path.join(SRC, 'cache', 'security', 'advisories.json'), path.join(D, 'cache', 'security', 'advisories.json'));
+copyIf(path.join(SRC, 'cache', 'model-check', 'seen.json'), path.join(D, 'cache', 'model-check', 'seen.json'));
 if (MODE === 'full') {
   for (const f of ['ontology', 'patterns', 'references', 'solutions']) copyIf(path.join(SRC, 'rinnegan', f + '.json'), path.join(D, 'rinnegan', f + '.json'));
   if (fs.existsSync(path.join(SRC, 'rinnegan', 'node_modules'))) fs.symlinkSync(path.join(SRC, 'rinnegan', 'node_modules'), path.join(D, 'rinnegan', 'node_modules'));

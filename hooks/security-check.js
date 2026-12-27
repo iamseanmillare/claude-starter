@@ -390,8 +390,9 @@ function alerts(all) {
     for (const [name, s] of Object.entries(cache.sources || {})) {
       for (const l of s.lines || []) console.log(`SECURITY: ${l}`);
       if (all) for (const l of s.waiting || []) console.log(`WAITING ON UPSTREAM: ${l}`);
-      if (s.error && (!s.okAt || Date.now() - s.okAt > SOURCE_STALE_MS)) {
-        console.log(`SECURITY: ${name} check has not succeeded ${s.okAt ? 'since ' + new Date(s.okAt).toISOString().slice(0, 10) : 'yet'} - ${s.error}`);
+      // No error on a stale source means the refresh keeps dying before it can record one.
+      if (s.okAt ? Date.now() - s.okAt > SOURCE_STALE_MS : s.error) {
+        console.log(`SECURITY: ${name} check has not succeeded ${s.okAt ? 'since ' + new Date(s.okAt).toISOString().slice(0, 10) : 'yet'} - ${s.error || 'the daily refresh is not finishing'}`);
       }
     }
   }
@@ -400,6 +401,7 @@ function alerts(all) {
   if (stale && takeLock()) {
     spawn(process.execPath, [__filename, '--refresh'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
   }
+  console.log('CHECKED'); // the verdict: session-notify.sh reads a run without it as a failed check
 }
 
 module.exports = { checkNode, checkPackages, checkSystem, checkKev, kernelFixed, collectDeps, compiledIn, cmp, NPM_NAME, SEMVER };

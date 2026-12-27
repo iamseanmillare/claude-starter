@@ -250,7 +250,8 @@ async function checkHealth($: EngineInterface): Promise<Health> {
   // Security lines are read live: the session-start copy keeps an alert fixed mid-session.
   // If the live check fails, the session-start copy stays, so a broken check hides nothing.
   const sec = await $.process.run(['node', `${home}/.claude/hooks/security-check.js`, '--alerts'], { timeoutMs: 10_000 }).catch(() => null)
-  if (sec?.exitCode === 0) {
+  // CHECKED ends every completed run; an emptied or half-run check has none.
+  if (sec?.exitCode === 0 && /^CHECKED$/m.test(sec.stdout)) {
     lines = [...lines.filter(a => !a.startsWith('SECURITY:')), ...sec.stdout.split('\n').filter(a => a.startsWith('SECURITY:'))]
   }
   // The update line is read live too, so it clears as soon as the user merges the update.
@@ -308,7 +309,8 @@ async function gateRun($: EngineInterface, home: string, sid: string): Promise<b
   return last.length === GATE_RUN && last.every(b => b === 'gate')
 }
 
-// A guard that crashes (any exit but 2) or times out lets the tool call run unguarded.
+// A guard that crashes (any exit but 2) or times out lets the tool call run unguarded; a SessionStart
+// hook that does leaves that session's checks or indexes undone.
 // Claude Code records each such run in the session transcript, so read them from there.
 // The transcript is found by session id, not by cwd: the working directory can move mid-session.
 let transcript: { id: string; path: string } | null = null
@@ -334,13 +336,13 @@ async function hookCrashes($: EngineInterface, home: string): Promise<HookCrash[
   for (const l of (r?.stdout ?? '').split('\n')) {
     let a
     try { a = JSON.parse(l).attachment } catch { continue }
-    if (a?.hookEvent !== 'PreToolUse') continue
+    if (a?.hookEvent !== 'PreToolUse' && a?.hookEvent !== 'SessionStart') continue
     const timedOut = a.type === 'hook_cancelled'
     if (!timedOut && (a.type !== 'hook_non_blocking_error' || !a.exitCode)) continue // exit 0: a warning, not a crash
     const hook = script(a.command)
     const err = String(a.stderr ?? '').split('\n').map(s => s.trim())
     const detail = timedOut ? 'timed out' : err.find(s => /^\w*Error\b/.test(s)) ?? err.find(Boolean)?.replace(/^Failed with non-blocking status code:\s*/, '') ?? `exit ${a.exitCode}`
-    found.set(hook, { hook, times: (found.get(hook)?.times ?? 0) + 1, detail }) // the latest detail wins
+    found.set(hook, { hook, times: (found.get(hook)?.times ?? 0) + 1, detail, atStart: a.hookEvent === 'SessionStart' }) // the latest detail wins
   }
   return [...found.values()]
 }
@@ -533,7 +535,7 @@ async function lastSaved($: EngineInterface, cwd: string): Promise<string | null
 const systemsOk = (s: string | null) => s === null || s.startsWith('Systems OK') || s.includes('starting')
 const problems = (h: Health | null) =>
   h ? h.alerts.length + (systemsOk(h.systems) ? 0 : 1) + (h.recall === 'failed' ? 1 : 0) + (h.gate ? 1 : 0) + h.crashes.length : 0
-const crashText = (c: HookCrash) => `${c.hook} crashed${c.times > 1 ? ` ${c.times}×` : ''}, its tool calls ran unguarded: ${c.detail}`
+const crashText = (c: HookCrash) => c.atStart ? `${c.hook} did not finish at session start, so its checks may not have run: ${c.detail}` : `${c.hook} crashed${c.times > 1 ? ` ${c.times}×` : ''}, its tool calls ran unguarded: ${c.detail}`
 
 // The project's open items, from rinnegan/open-items.js (the one reader; /digest keeps the
 // list). Read-only here: nothing in Console writes it. An item whose `check` passes is
@@ -688,7 +690,7 @@ function healthItems(h: Health | null): OpenItem[] {
   if (!h) return []
   const item = (id: string, text: string, priority: Priority, verb = 'Investigate'): OpenItem => ({ id: `health-${id}`, text: `${verb}: ${text}`, state: 'todo', priority, health: true })
   const out: OpenItem[] = []
-  h.crashes.forEach(c => out.push(item(`crash-${c.hook}`, crashText(c), 'critical')))
+  h.crashes.forEach(c => out.push(item(`crash-${c.hook}`, crashText(c), c.atStart ? 'high' : 'critical')))
   if (h.recall === 'failed') out.push(item('recall', 'rinnegan recall failed on the last prompt', 'critical'))
   if (h.gate) out.push(item('recall-gate', `rinnegan recall fell back to the closeness gate on the last ${GATE_RUN} prompts (Haiku check not answering)`, 'high'))
   if (!systemsOk(h.systems)) out.push(item('systems', h.systems!.replace(' | ', ' · '), 'high'))

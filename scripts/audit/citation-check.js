@@ -175,7 +175,8 @@ function tracked() {
   // git ls-files rather than a hand-kept list: depth-independent, honours .gitignore,
   // and cannot go stale the way a hardcoded discovery array does.
   const out = execFileSync('git', ['-C', ROOT, 'ls-files'], { encoding: 'utf8', timeout: 10000 });
-  return out.split(/\r?\n/).filter(Boolean);
+  // Saved test cases hold made-up copies (a guard.js, a CLAUDE.md), which would make every bare name ambiguous.
+  return out.split(/\r?\n/).filter((f) => f && !f.startsWith('rinnegan/bench/cases/'));
 }
 
 function readSafe(rel) {

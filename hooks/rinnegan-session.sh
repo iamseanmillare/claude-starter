@@ -25,6 +25,8 @@ mkdir -p "$SESSION_CACHE"
 # Clean up stale session dirs (older than 24h) and old journal files (older than 30d)
 find "$CACHE_DIR/sessions" -mindepth 1 -maxdepth 1 -type d -mmin +1440 -exec rm -rf {} + 2>/dev/null
 find "$CACHE_DIR/journal" -name "*.jsonl" -mtime +30 -delete 2>/dev/null
+# A write killed before its rename leaves its whole draft (shared/atomic-write.js names it .tmp.<pid>)
+find "$CACHE_DIR" -maxdepth 1 -type f -name "*.tmp.*" -mmin +60 -delete 2>/dev/null
 
 # Liveness heartbeat: record that CC fired SessionStart on the current CC version, and
 # with which payload shape. Gated on the per-version marker so a warm session does not
@@ -66,9 +68,9 @@ mkdir -p "$SENTINEL_DIR"
 
 # Step 0.5: Generate handoff. handoff.js reads digests/ directly and picks the most
 # recent sessions for this project. Digests come only from /digest.
-# Skipped on a resumed chat, which already holds its history: the prompt hook would print
+# Skipped on a resumed or forked chat, which already holds its history: the prompt hook would print
 # the rebuilt note again. The stamp still lands, so the board stays complete.
-[ "$SRC" = "resume" ] || node "$RINNEGAN_DIR/handoff.js" >/dev/null 2>&1 && touch "$SENTINEL_DIR/handoff.stamp"
+[ "$SRC" = "resume" ] || [ "$SRC" = "fork" ] || node "$RINNEGAN_DIR/handoff.js" >/dev/null 2>&1 && touch "$SENTINEL_DIR/handoff.stamp"
 
 # Step 0.8: Sync ~/projects/ folders → projects.json (auto-add new, detect renames)
 node "$RINNEGAN_DIR/sync-projects.js" >/dev/null 2>&1 && touch "$SENTINEL_DIR/sync-projects.stamp"
@@ -84,10 +86,10 @@ node "$RINNEGAN_DIR/lint.js" --fix --quiet >/dev/null 2>&1 && touch "$SENTINEL_D
 # Step 5: Build trigger + graph indexes for reactive recall
 node "$RINNEGAN_DIR/build-index.js" >/dev/null 2>&1 && touch "$SENTINEL_DIR/build-index.stamp"
 
-# Step 5c: Build/refresh semantic embeddings index (incremental — only embeds
-# changed entries). Warms this at session start so the first semantic-fallback
-# query of the session does not pay the build cost inline.
-node "$RINNEGAN_DIR/build-embeddings.js" >/dev/null 2>&1 && touch "$SENTINEL_DIR/build-embeddings.stamp"
+# Step 5c: Refresh the semantic embeddings index in the background: with many changed
+# entries it outlasts this hook's timeout, which killed the steps after it. The stamp says
+# the LAST background build did not fail; a failed one leaves it missing at the next start.
+node "$RINNEGAN_DIR/build-embeddings.js" --background >/dev/null 2>&1 && touch "$SENTINEL_DIR/build-embeddings.stamp"
 
 # Step 6: Health-check the prompt-phase recall path with synthetic input. --probe runs the
 # whole matching path but writes nothing: without it the fake prompt ran inside the real

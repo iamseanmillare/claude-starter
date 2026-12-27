@@ -71,7 +71,7 @@ function ungatedStamps(src, label, exempt) {
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
     if (/^\s*#/.test(l)) continue;
-    if (/^\s*if\s/.test(l)) depth++;
+    if (/^\s*if\s/.test(l) && !/;\s*fi\s*$/.test(l)) depth++;  // a one-line if closes itself
     if (/^\s*fi\b/.test(l)) depth--;
     if (!/touch\s+"\$SENTINEL_DIR\/[a-z-]+\.stamp"/.test(l)) continue;
     if (/&&\s*touch\s+"\$SENTINEL_DIR/.test(l)) continue;  // gated on the same line

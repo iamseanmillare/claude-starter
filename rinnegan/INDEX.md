@@ -22,7 +22,8 @@ rinnegan/
 ├── semantic-server.js          background search service — keeps model, index and data loaded; Unix socket cache/rinnegan/semantic.sock; started by semantic.js, exits after IDLE_MS unused
 ├── semantic-server.test.js     service answers byte-identical to in-process, self-starts, replaces a dead socket, runs once, skips a redirected HOME, idles out
 ├── embed.js                    local sentence embeddings (Transformers.js, Xenova/multi-qa-MiniLM-L6)
-├── build-embeddings.js         builds the embeddings index (cache/embeddings.json); incremental + --force
+├── build-embeddings.js         builds the embeddings index (cache/embeddings.json); incremental, --force, --background (session start)
+├── build-embeddings.test.js    --background contract: marker, running build left alone, failed build reported (throwaway HOME)
 ├── reactive.js                 per-prompt recall — trigger match + semantic fallback + Haiku check (closeness gate when it fails) + project scoping (follows no links)
 ├── build-index.js              builds trigger-index.json + graph-index.json
 ├── classify.js                 adds project (context) tags an entry's text names
@@ -57,6 +58,8 @@ rinnegan/
 │   │                           every version answers them in isolated headless runs, a separate
 │   │                           model grades blind.
 │   ├── README.md               how to run one, and the ways this harness produced a wrong answer
+│   ├── seal.js                 hook for levels.js's sealed cases: refuses real folders, logs each tool call
+│   ├── landlock.py             runs a sealed case's shell command so the kernel lets it touch only the test folder
 │   ├── cases/<name>/<case>/    case.json + files/: saved test cases of a skill or agent, made-up data only (tracked)
 │   ├── reply-writer-cases.js   its made-up client folder, cases, known answers and the samples that test the judges
 │   ├── gate.js                 closeness-gate comparison; newer shape, adds 60 real past prompts
@@ -127,11 +130,13 @@ rinnegan/
 ├── trigger-index.json          keyword → [entry keys] (built by build-index.js)
 ├── graph-index.json            entry key → {file, name, type, context} (built by build-index.js)
 ├── embeddings.json             sentence-embedding vectors per entry (built by build-embeddings.js)
+├── embeddings-build.pid        pid of the running background index build; left behind only by a failed one
 ├── models/                     cached embedding model (Transformers.js / onnxruntime)
 ├── lint.json                   cached health check result
 ├── detected-tech.json          detected project tech stack
 ├── project-folders.json        scanned ~/projects/ folders (sync-projects.js)
 ├── index-fingerprint.txt       fingerprint to detect when indexes need a rebuild
+├── semantic.sock               local socket of semantic-server.js (present while it runs)
 ├── sentinels/                  session health stamps (one per rinnegan-session.sh step; reactive.stamp is also re-touched or removed on every prompt)
 ├── sessions/                   per-session state (surfaced-keys.txt; session-handoff.txt, written by handoff.js and deleted by rinnegan-prompt.sh once injected; reactive.stamp, touched or removed by prompt-dispatch.js on every prompt and read by the Console mod's Health check)
 ├── journal/                    per-session JSONL turn logs (<date>_<sessionId>.jsonl)

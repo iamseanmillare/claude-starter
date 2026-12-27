@@ -222,9 +222,12 @@ SEC_CHECK="$HOME/.claude/hooks/security-check.js"
 if [ ! -f "$SEC_CHECK" ]; then
     notifications+=("HEALTH: security check missing - ~/.claude/hooks/security-check.js not found")
 else
+    sec_out=$(node "$SEC_CHECK" --alerts 2>/dev/null)
+    # CHECKED is its last line on every completed run; a crash or an emptied file prints none.
+    [ "${sec_out##*$'\n'}" = "CHECKED" ] || notifications+=("HEALTH: security check gave no verdict - run security-check.js --alerts by hand")
     while IFS= read -r sline; do
-        [ -n "$sline" ] && notifications+=("$sline")
-    done <<< "$(node "$SEC_CHECK" --alerts 2>/dev/null)"
+        [ -n "$sline" ] && [ "$sline" != "CHECKED" ] && notifications+=("$sline")
+    done <<< "$sec_out"
 fi
 
 # ── Setup update (starter installs) ───────────────────────
@@ -250,6 +253,8 @@ fi
 
 # ── Dedup: suppress if alerts unchanged within 6h ─────────
 SEEN_HASH="$CACHE_DIR/last-seen-hash.txt"
+# A raw tab or color code makes session-alerts.json invalid, which blanks every alert on screen.
+notifications=("${notifications[@]//[[:cntrl:]]/ }")
 if [ ${#notifications[@]} -gt 0 ]; then
     curr=$(printf '%s\n' "${notifications[@]}" | sort | md5sum | cut -d' ' -f1)
     has_health=false
