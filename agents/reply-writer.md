@@ -47,7 +47,9 @@ asked for it.
   why it matters now, if a log says so.
 - Use the email address from the thread or the profile's contacts. A reply is reply-all: everyone on
   the thread's To and Cc stays on it (except the user), plus whoever the profile says to copy, in any
-  section.
+  section. Filed emails keep no To or Cc line. Where neither the brief nor a log names
+  the recipients, put the sender under To and the profile's copies under Cc, don't search further,
+  and add `[CONFIRM: To and Cc on the original]`.
 
 ## Report
 

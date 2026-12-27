@@ -29,7 +29,7 @@ consistent before this skill reads or writes. Idempotent — safe in `--cp` chai
 3. Get the session ID from the `$CLAUDE_CODE_SESSION_ID` env var (Claude Code sets this to the real per-session id — correct even with several sessions open at once). Only if it is empty, mint a fresh id with `node -e "console.log(require('crypto').randomUUID())"`. Never read a shared file for it: one file for every open window would file this digest under another window's session and overwrite that digest
 4. Detect the current project from cwd using `~/.claude/rinnegan/projects.json`
 5. Write the digest JSON to `~/.claude/rinnegan/digests/<date>_<session_id>.json`
-6. If a digest already exists for this session ID, overwrite it (re-running `/digest` updates the summary). Because the ID comes from `$CLAUDE_CODE_SESSION_ID`, this only ever overwrites *this* session's own digest — never a different concurrent session's
+6. If a `*_<session_id>.json` digest already exists, overwrite that file, keeping its name even when today's date differs (re-running `/digest` updates the summary). Because the ID comes from `$CLAUDE_CODE_SESSION_ID`, this only ever overwrites *this* session's own digest — never a different concurrent session's
 
 ## Linked Sessions
 
@@ -147,7 +147,7 @@ Each company keeps **one living list** at `~/.claude/rinnegan/open-items/<projec
 
 ## Post-Digest: Extract Bugs to Solutions
 
-After writing the digest JSON, if `bugs_fixed` is non-empty, merge each bug into `~/.claude/rinnegan/solutions.json`:
+After writing the digest JSON, if `bugs_fixed` is non-empty, merge each bug into `~/.claude/rinnegan/solutions.json` (the Quality Gate in `rinnegan/CLAUDE.md` does not apply here: a bug seen once is saved):
 
 1. Read `solutions.json`, parse it
 2. For each bug in `bugs_fixed`:
@@ -211,12 +211,12 @@ After writing the digest JSON, for code-change sessions, follow the shared QA-up
 to find the affected `qa/<module>.md` files (deterministically, from each module's Key Files), then
 you author the new features / decisions / limitations into them, then a `qa-reviewer` agent checks the
 change against the specs (its step 4). Non-code sessions produce an empty affected list — nothing to do,
-and no review.
+and no review. When `files_touched` spans more than one repo, run `--write` once per repo, from that repo, with that repo's files.
 
 ## Post-Digest: Audit Changed Instructions
 
 When `files_touched` holds a `skills/**/SKILL.md`, `skills/shared/*.md` or `agents/*.md` file, spawn one
-`instructions-auditor` agent on those files and wait for its report before the next step (the Agent tool may start it in the background; its completion notice delivers the report) (skill-called audits have standing approval).
+`instructions-auditor` agent on those files; it may run beside `qa-reviewer`, and its report must be in before you show patches or commit (the Agent tool may start it in the background; its completion notice delivers the report) (skill-called audits have standing approval).
 Its brief names only the files, the repo root and the transcripts folder (`~/.claude/projects`), all as
 absolute paths, since its Glob does not expand `~`. Never pass your summary of the edit.
 
@@ -240,9 +240,9 @@ Last step, after everything above (and after `--cp`'s commit when given). Run `n
 ## --cp Flag
 
 If invoked with `--cp` (e.g. `/digest --cp`): after the digest + QA update + post-digest scripts
-complete, run the `/commit-push` skill to commit and push. When the instruction audit has patches to show, stop and
+complete, run the `/commit-push` skill to commit and push. Cover every repo this run changed: each repo holding a `files_touched` path, and `~/.claude` for the open-items list files written above (only this run's changes there). When the instruction audit has patches to show, stop and
 ask first, and commit only after the user's answer is applied, so the fixes land in the same commit instead of
-leaving a second one to ask for. No patches: commit without asking. Digest has already refreshed QA, so code
+leaving a second one to ask for. No patches: commit without asking. Before committing, run Memory Review's `review.js status`; on `due` or `incomplete`, add its open item then, so the list change lands in this commit. Digest has already refreshed QA, so code
 and QA land in the same commit. `--cp` always implies the QA refresh — it can never ship un-refreshed.
 
 ## Rules

@@ -92,7 +92,7 @@ script owns end to end: a *hand* edit to one stops raising staleness too. Live e
 Most top-level docs **do** map. `CLAUDE.md` and `README.md` are Key Files
 of [config/instructions](config/instructions.md) and `settings.json` of [config/settings](config/settings.md), so editing any of them raises `STALE` for that piece. Genuinely unmapped, and
 therefore never raising staleness: `INDEX.md`, `docs/system-map/index.html`, and every
-`skills/**/SKILL.md`. `INDEX.md` is covered
+`skills/**/SKILL.md` that the Key Files of [skills](skills.md) does not list. `INDEX.md` is covered
 by the map checks instead (module 1g plus the commit-time warning in `git-hooks/qa-checks.js`).
 The standing risk is a file that is both unmapped by QA and uncovered by every map check, measured
 once: `WORKFLOWS.md` was exactly that, and its two runtime diagrams drifted for months before anyone

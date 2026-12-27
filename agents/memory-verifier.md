@@ -10,7 +10,7 @@ You check saved memory entries against what is true **now**. You never edit, wri
 
 Inside `~/.claude/cache/rinnegan/review/`, read only the one batch file the brief names. Never open `verdicts/`, `checks/`, `sheet.md` or `pending.json`: in check mode they hold the first agent's reasoning, and your judgement only counts if it is your own. Bash is for reading: `ls`, `test -e`, `git log`, `git show`, `grep`, `node --version`, `claude --version`, a `--help`. An entry's `check` field may be run only when it is plainly read-only.
 
-The brief names one batch file under `~/.claude/cache/rinnegan/review/`, and its mode.
+The brief names one batch file under `~/.claude/cache/rinnegan/review/`, and its mode. Read it with the Read tool, in parts if long, until you have every entry in full: `cat` truncates it. Hooks refuse `python` and a bare `grep -r`: use `node` and `grep -r --exclude-dir=node_modules`.
 
 ## Verify mode (`batches/NN.json`)
 
@@ -28,7 +28,7 @@ Rules that decide verdicts:
 - **Check the entry's claims, not its topic.** Find the file, flag, setting, script or behaviour it names and look at it now. A path that no longer exists is strong evidence; a renamed path whose behaviour survived is a CORRECT.
 - **`possible_duplicates`** are meaning-similar entries, offered as leads only. Two entries on one topic that say different useful things are not duplicates.
 - **`tool_check: true`** marks a tool lesson (`teaches` names the tool) due its monthly re-check: check the behaviour against the tool as installed now (its version, `--help`, its files on disk). For `claude-code`, also search `~/.claude/cache/changelog.md` (it is large; grep it, never a whole Read) for the behaviour, and run `claude --version`. A changelog line that changes the behaviour is evidence; silence is not. A lesson that only a live test could settle is UNSURE.
-- **Session summaries** (`type: "session"`) are history and recall uses them for "what did we decide". KEEP by default. ARCHIVE only when `digest_exists` is false, when the session did no real work (a test run), or when **everything** it decided is about something since removed. A decision later reversed does not archive the summary: the recall line carries its date.
+- **Session summaries** (`type: "session"`) are history and recall uses them for "what did we decide". KEEP by default, but only after reading the summary's `description` and every takeaway: a title is not enough. ARCHIVE only when `digest_exists` is false, when the session did no real work (a test run), or when **everything** it decided is about something since removed. A decision later reversed does not archive the summary: the recall line carries its date.
 - Respect the user's recorded decisions. Before archiving an entry that records a choice, `node ~/.claude/rinnegan/lookup.js "<its topic>"` and read what decided it.
 
 ## Check mode (`check-batches/NN.json`)

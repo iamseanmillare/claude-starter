@@ -26,7 +26,7 @@ Run `node ~/.claude/rinnegan/review.js status`, then go to the step its first wo
 
 ## Step 1: Collect
 
-`node ~/.claude/rinnegan/review.js collect` (add `--full` when asked). It prints the scope and writes `~/.claude/cache/rinnegan/review/batches/NN.json`. Tell the user the scope line in one sentence.
+`node ~/.claude/rinnegan/review.js collect` (add `--full` when asked). It prints the scope and writes `~/.claude/cache/rinnegan/review/batches/NN.json`. Tell the user the scope line in one sentence. If it prints `Nothing to review`, stop there: it has already set the next due date.
 
 Also run `node ~/.claude/rinnegan/journal-analytics.js --shown` and read its `Picked by:` line. If `gate` or `words` picked a large share of prompts, the Haiku recall check is failing: tell the user before anything is archived, because recall that shows the wrong notes makes good entries look useless.
 
@@ -40,11 +40,11 @@ When every batch has a file, run `node ~/.claude/rinnegan/review.js flagged`. If
 
 ## Step 3: Second opinion (parallel, read-only)
 
-`flagged` writes `~/.claude/cache/rinnegan/review/check-batches/NN.json`. Spawn one `memory-verifier` per file with `model: opus` and `effort: high` (the agent file's medium is for verify mode), under the same limit, briefed: `Check mode. Batch: ~/.claude/cache/rinnegan/review/check-batches/NN.json. Judge each proposed action from scratch.` Never pass it the first agent's reasons. Save each reply verbatim to `~/.claude/cache/rinnegan/review/checks/NN.json`. No check-batch files means nothing was flagged: go straight to step 4.
+`flagged` writes `~/.claude/cache/rinnegan/review/check-batches/NN.json`. Spawn one `memory-verifier` per file with `model: opus` and `effort: high` (the agent file's medium is for verify mode), under the same limit, briefed: `Check mode. Batch: ~/.claude/cache/rinnegan/review/check-batches/NN.json. Judge each proposed action from scratch.` Never pass it the first agent's reasons. Save each reply's fenced `json` block verbatim to `~/.claude/cache/rinnegan/review/checks/NN.json`. No check-batch files means nothing was flagged: go straight to step 4.
 
 ## Step 4: Sheet
 
-`node ~/.claude/rinnegan/review.js sheet`. On exit 1, re-run each batch holding a named key (check batches for "Checks need fixing", verdict batches for "Verdicts need fixing"), whole, with a fresh agent, and save its reply over the old file. Never ask the earlier agent for a missing row and never merge rows into a saved file. It writes `~/.claude/cache/rinnegan/review/sheet.md`. Show the user the outcome table from the top of the sheet and the sheet's path, and ask for the decision: "approve all", "approve all except 3, 7", or "also 12" to add a row the agents disagreed on.
+`node ~/.claude/rinnegan/review.js sheet`. On exit 1, re-run each batch holding a named key (check batches for "Checks need fixing", verdict batches for "Verdicts need fixing"), whole, with a fresh agent, and save its reply's `json` block over the old file. Never ask the earlier agent for a missing row and never merge rows into a saved file. It writes `~/.claude/cache/rinnegan/review/sheet.md`. With no numbered rows there is nothing to approve: show the outcome table, run `review.js apply` to record the review, and stop. Otherwise show the user the outcome table from the top of the sheet and the sheet's path, and ask for the decision: "approve all", "approve all except 3, 7", or "also 12" to add a row the agents disagreed on.
 
 If the session is ending before the user answers, leave it: the sheet waits, and the open item `/digest` added brings it back.
 
@@ -52,7 +52,7 @@ If the session is ending before the user answers, leave it: the sheet waits, and
 
 Turn the reply into flags: rows they exclude → `--skip 3,7`; disagreed rows they add → `--also 12`. Run `node ~/.claude/rinnegan/review.js apply <flags> --dry-run` and check that it lists exactly what they approved. Then run it without `--dry-run`. It backs up the four data files to `~/.claude/backups/rinnegan-pre-review-<date>/` with a verbatim record of every change, applies them, rebuilds the index, checks the index shows archived entries as retired and deleted ones gone and that `lint.js` errors did not rise, sets the next due date, and clears the review folder. If any step after the first write fails, it puts all four files back from the backup and exits 1 with the cause; the sheet stays pending. Tell the user the cause; do not retry more than once without them.
 
-Report: how many entries were archived, corrected and deleted, any rows skipped with the reason (`changed since the review read it` means another session edited the entry; it is reviewed next time), and the backup path.
+Report: how many entries were archived, corrected and deleted, any rows skipped with the reason (`changed since the review read it` means another session edited the entry, so it was left as it is), and the backup path.
 
 ## Rules
 
