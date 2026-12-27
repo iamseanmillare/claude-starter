@@ -44,7 +44,7 @@ const settings=process.argv[1], hooksDir=process.argv[2], rinneganDir=process.ar
 const r=new Set();
 const x=(o)=>{if(!o)return;if(typeof o==='string'){const m=o.match(/(?:bash|node)\s+(~?[\w.\/-]+\.(?:sh|js))(?![\w])/);if(m)r.add(m[1]);return}if(Array.isArray(o))return o.forEach(x);if(typeof o==='object')Object.values(o).forEach(x)};
 try{const s=JSON.parse(fs.readFileSync(settings,'utf8'));x(s.hooks);x(s.statusLine)}catch{}
-const SKIPD=new Set(['node_modules','digests','sessions']);const walk=(d)=>{let out=[];try{for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=d+'/'+e.name;if(e.isDirectory()){if(SKIPD.has(e.name))continue;out=out.concat(walk(p))}else if((e.name.endsWith('.sh')||e.name.endsWith('.js'))&&!e.name.endsWith('.test.js'))out.push(p)}}catch{}return out};
+const SKIPD=new Set(['node_modules','digests','sessions','runs']);const walk=(d)=>{let out=[];try{for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=d+'/'+e.name;if(e.isDirectory()){if(SKIPD.has(e.name))continue;out=out.concat(walk(p))}else if((e.name.endsWith('.sh')||e.name.endsWith('.js'))&&!e.name.endsWith('.test.js'))out.push(p)}}catch{}return out};
 for(const f of walk(hooksDir))r.add('~/.claude/hooks'+f.slice(hooksDir.length));
 for(const f of walk(rinneganDir))r.add('~/.claude/rinnegan'+f.slice(rinneganDir.length));
 console.log([...r].join('\n'))
