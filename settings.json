@@ -11,7 +11,12 @@
   "permissions": {
     "allow": [],
     "ask": [
-      "Bash(gh gist:*)"
+      "Bash(gh gist:*)",
+      "Bash(npx *skills*)",
+      "Bash(claude plugin* install *)",
+      "Bash(claude plugin* i *)",
+      "Bash(claude plugin* add *)",
+      "Bash(claude plugin* update*)"
     ],
     "additionalDirectories": []
   },
