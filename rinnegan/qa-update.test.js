@@ -25,7 +25,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { toRepoRel, loadModules, matchModule, classify, auditCheck, globToRe, oversized, notIgnored } = require('./qa-update.js');
+const { toRepoRel, loadModules, matchModule, classify, auditCheck, globToRe, oversized, splitTodo, notIgnored } = require('./qa-update.js');
 
 const SANDBOX = path.join(os.tmpdir(), 'qa-update-test-' + process.pid);
 const QA = path.join(SANDBOX, 'qa');
@@ -272,6 +272,18 @@ check('oversized() names a spec past the cap and leaves a small one alone', () =
   const mods = seed({ big: spec('big/a.js') + 'x'.repeat(50000), 'rinnegan/small': spec('small/a.js') });
   const over = oversized(mods, 10000).map((o) => o.module);
   eq(over.join(','), 'big', 'oversized');
+});
+
+// The printed command is run as it is, so its id must be one open-items.js accepts (kebab-case).
+check('splitTodo() names a nested spec by project and path, with ~ for the home folder', () => {
+  const cmd = splitTodo('rinnegan/Big_one', path.join(os.homedir(), '.my-app', 'qa'));
+  eq(/--add (\S+) medium /.exec(cmd)[1], 'split-qa-my-app-rinnegan-big-one', 'id');
+  eq(/'(.*)'$/.exec(cmd)[1], 'test ! -e ~/.my-app/qa/rinnegan/Big_one.md', 'check');
+});
+check('splitTodo() gives no command for a path the shell would read as more than a path', () => {
+  for (const [m, dir] of [['a$(id)', 'p'], ['a`id`', 'p'], ["it's", 'p'], ['a', 'My Project'], ['a', 'x;id']]) {
+    eq(splitTodo(m, path.join(os.homedir(), dir, 'qa')), null, m + ' in ' + dir);
+  }
 });
 
 // --- (no spec): a file under a catch-all that no spec should own (a file map, an overview).

@@ -23,7 +23,7 @@ For each target project:
 2. Check for unpushed commits: `git -C <project_path> log @{u}..HEAD --oneline 2>/dev/null`.
 3. If nothing to commit AND nothing to push, skip silently.
 4. If uncommitted changes exist, show the user what will be committed.
-5. **QA audit — always runs.** Run `node ~/.claude/rinnegan/qa-update.js --detect` **from `<project_path>`**, the directory being committed, not the repo root. No `--staged` flag: nothing is staged yet, so it would read an empty index and always answer `OK`.
+5. **QA audit — always runs, even when the preflight or `/digest` already ran `--detect`** (the tree may have changed since). Run `node ~/.claude/rinnegan/qa-update.js --detect` **from `<project_path>`**, the directory being committed, not the repo root. No `--staged` flag: nothing is staged yet, so it would read an empty index and always answer `OK`.
    - **Read the printed outcome, not the exit code.** `STALE` exits 1 by design. This step is advisory: the commit goes ahead either way (see Rules).
    - **`NO_QA_FOLDER` on a project you know has a `qa/` means you ran it from the wrong place.** The script searches upward from the current directory, so from a repo root it never finds a nested project's `qa/`. Re-run from `<project_path>`. Nothing later catches this, because Step 9's `QA_SKIP=1` turns off the pre-commit QA check.
 
@@ -33,6 +33,7 @@ For each target project:
    | `QA_NA: <reason>` | Say nothing: the script suppressed the offer on purpose |
    | `NO_QA_FOLDER` | Offer, in one line, to scaffold `qa/INDEX.md` plus one file per module (4 sections: Key Files, Features as `- [ ]`, Decisions, Known Limitations) and to add the code-review cross-reference rule to `CLAUDE.md`: `[qa] no qa/ folder — want me to scaffold module specs after this commit?` Create neither during the commit flow. If the user declines, set `"qa": "declined"` on that project in `rinnegan/projects.json` so it is never asked again |
    | `STALE: <modules>` | Name the modules and recommend `/digest --cp`, never bare `/digest`, which refreshes the specs but commits nothing: `[qa] STALE: hooks — run /digest --cp instead, so code and spec land together; committing now splits them across two commits.` |
+   | `oversized: <specs>`, printed under `OK` or `STALE` | Run each `to-do:` command printed under it, from `<project_path>`. `added` → say so: `[qa] qa/portal.md is too big to read whole; splitting it is on the to-do list`. Refused as already in the list → say nothing. Refused for another reason → say the spec is too big and why it was not listed. Never split a spec here |
 
    - **The `NO_QA_FOLDER` and `STALE` lines always reach the user**, each as a standalone line before committing.
    - **`STALE` inside `/digest --cp` is a finding.** The spec refresh ran on the digest's `files_touched` and this check reads the whole working tree, so the two lists disagree: a changed file was missing from `files_touched`, the tree changed after the digest, or another session left uncommitted work. Re-running reuses the same list. Name the module, then find the file, or look for it on the digest's own `unmapped:` line.
@@ -59,14 +60,14 @@ For each target project:
      - `~/.claude` has no `package.json` and always lands here. Its guard suites (`hooks/guard*.test.js`) are the only safety net under `bypassPermissions`, so never skip this step for it.
    - If it fails, **abort the push** — the commit stays local so nothing is lost. Report what failed.
    - **If nothing matched, say so** (`[pre-push] no tests found`): a skipped check must never look like a passing one.
-11. Push. If no upstream is set, use `git push -u origin <branch>` to set it. If there were only unpushed commits (no new changes to commit), just push.
+11. Push. If no upstream is set, use `git push -u origin <branch>` to set it. If there were only unpushed commits (no new changes to commit), go straight to the listing below; it covers them too.
    - **List what the push will send, immediately before pushing:** `git log @{u}..HEAD --format='%h %ad %s' --date=format:%H:%M:%S`. A push sends every local commit, so a commit another session made between your commit and your push goes out with yours. Any commit this flow did not create → stop and tell the user before pushing. After pushing, the range the push prints must end at your own commit (`solutions.json` `push_publishes_concurrent_session_commit`).
 12. **If `--comment <text>` is provided:** this needs the GitHub CLI (`gh`), which this setup does not install. If `gh --version` fails, skip the comment and tell the user it was skipped and why; otherwise post it with `gh api repos/{owner}/{repo}/commits/{sha}/comments -f body="<text>"`.
 
 ## Argument parsing
 
 - **No arguments:** commit + push the current project only
-- **`--project all`:** scan `~/projects/*/` **plus `~/.claude`** for git repos with uncommitted changes OR unpushed commits, commit + push each. A glob of `~/projects/*/` alone leaves `~/.claude` out.
+- **`--project all`:** scan `~/projects/*/` **plus `~/.claude`** for git repos with uncommitted changes OR unpushed commits, commit + push each. A glob of `~/projects/*/` alone leaves `~/.claude` out. Skip `~/projects/claude-starter`: it is public, and only a preview and the user's yes (Step 11) may publish it.
 - **`--project <name>, <name>`:** commit + push only the listed projects (matched to `~/projects/<name>/`)
 - **`--comment <text>`:** post a GitHub commit comment after pushing (applies to each project that was pushed)
 - Flags can be combined: `/commit-push --project ninmu --comment "weekly update"`

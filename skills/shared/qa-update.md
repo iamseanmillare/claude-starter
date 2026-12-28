@@ -16,12 +16,15 @@ node ~/.claude/rinnegan/qa-update.js --write <files_touched...>
 Pass the session's `files_touched` (the same list captured for the digest). With no file args it
 falls back to the working-tree git changes. Read the output:
 
-- `affected: <modules>` — the `qa/<module>.md` files to update. **Empty → nothing to do, stop.** A
+- `affected: <modules>` — the `qa/<module>.md` files to update. **`(none)` → no module to author yet, but still do step 3 for any `unmapped:` file; if step 3 adds one to a module, run this command again and carry on with what it lists. Otherwise stop.** A
   module that is a piece of a split spec is named by its path (`rinnegan/recall` is
   `qa/rinnegan/recall.md`).
-- `oversized: <specs>` — a spec past the Read tool's cap, so a read of it is cut off. Tell the user
-  it is due to become a folder (`qa/INDEX.md`, "How the map works"); do not split it unasked.
-- `unmapped: <files>` — changed code files in no module's Key Files (see step 3).
+- `oversized: <specs>` — a spec past the Read tool's cap, so a read of it is cut off. Run
+  each `to-do:` command printed under it, from the project folder. `added` → tell the user the spec
+  is due to become a folder (`~/.claude/qa/INDEX.md`, "How the map works") and is on the to-do list.
+  Refused as already in the list → say nothing. Refused for another reason → tell the user the spec
+  is too big and why it was not listed. Do not split it unasked.
+- `unmapped: <files>` — changed files outside `qa/`, code or not, in no module's Key Files (see step 3).
 - `NO_QA_FOLDER` — project has no `qa/` and **the script has already confirmed it is a codebase
   the user has not opted out of**. Do not silently skip: surface the scaffold offer now, as its own
   line ("No qa/ folder — want me to scaffold `qa/INDEX.md` + one module file per area?"), and build
@@ -73,7 +76,7 @@ not here and does not care when anything changed.
 - There is no section for past incidents. If what you have is "this went wrong once and here is how
   we recovered", that is digest content and it stays in the digest.
 
-A pre-commit check rejects any staged line of a `qa/` spec, at any depth, containing a date or a runtime, so a violation here surfaces
+A pre-commit check rejects any added line of a `qa/` spec, at any depth, containing a date or a runtime, so a violation here surfaces
 as a blocked commit later in the same session rather than as silent drift.
 
 **Specific enough to be checked, or it does not go in.** Dateless and present-tense is necessary and
@@ -119,14 +122,14 @@ Only touch modules in the `affected` list. Do not invent entries for code you di
 
 For each `unmapped:` file, decide which module it belongs to and add it to that module's **Key
 Files** section (path + one-line purpose). This is what makes the map self-heal — next session the
-file maps automatically. Leave pure top-level docs (README, INDEX) unmapped.
+file maps automatically. Leave unmapped the pure top-level docs (README, INDEX) and whatever the project's `qa/INDEX.md` leaves unmapped on purpose (in `~/.claude`: the system-map page and any `SKILL.md` not already listed).
 
 ## 4. Have the change reviewed
 
 Only when step 1 printed a non-empty `affected` list. Spawn one `qa-reviewer` agent in the
 foreground (skill-called reviews have standing approval). Its brief names only the project root and
 the change: the uncommitted diff, plus `<first commit this session>^..HEAD` if the session already
-committed. Never pass your summary of the change or what you expect it to find; an unanchored read is
+committed. When the tree holds another session's uncommitted edits, also name the files to leave out. Never pass your summary of the change or what you expect it to find; an unanchored read is
 the point of the step.
 
 For each finding, open its `file:line` yourself before acting on it:

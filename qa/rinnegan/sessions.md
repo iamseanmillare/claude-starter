@@ -7,7 +7,7 @@
 - `rinnegan/runtime-meta.js` — session runtime fields for digests. `reasoning_effort` resolves overrides → `settings.json` `modelSettings[<model>].effortLevel` (where `/effort` saves) → top-level `effortLevel`; the model comes from the statusline's `current-model.json` cache
 - `rinnegan/handoff.js` — the session-start Recent Sessions index and Open items block
 - `rinnegan/client-status.js` — the one reader of a client's `context/status.md`, for the session-start client block and Console's client to-dos (`--items`) and `client-ea` (`--check`)
-- `rinnegan/client-status.test.js` — `--check` suite (throwaway HOME)
+- `rinnegan/client-status.test.js` — `--check` and the session-start block's size line (throwaway HOME)
 - `rinnegan/open-items.js` — the one reader of each project's open-items list, and its two between-digest writes, `--add` and `--done`
 - `rinnegan/open-items.test.js` — the `--add` and `--done` contract, run on a copy of the script in a temp tree
 - (generated) `rinnegan/open-items/` — each project's open-items list. Its items are data `/digest` rewrites at every reconcile, so a change to them is not a spec change; the `(generated)` marker keeps them out of staleness while `--audit` still checks the folder

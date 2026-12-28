@@ -90,7 +90,15 @@ function line(it) {
 
 // today is YYYY-MM-DD in local time.
 function render(s, today) {
-  if (!s || (!s.todo.length && !s.waiting.length)) return '';
+  if (!s) return '';
+  // Same estimate and cap as a qa/ spec: past it, a read of the file is cut off unseen. Checked
+  // before the no-tasks return, since a client with nothing open can still have a long file.
+  var qa = require('./qa-update'), bytes = 0;
+  try { bytes = fs.statSync(path.join(path.dirname(s.file), 'decisions.md')).size; } catch (e) {}
+  var big = qa.oversized([{ module: 'decisions.md', bytes: bytes }], qa.readCap()).map(function(o) {
+    return '  decisions.md is too big to read whole (~' + o.tokens + ' tokens, read cap ' + qa.readCap() + '): tell the user, and offer a client-ea records review to archive finished lines.';
+  });
+  if (!s.todo.length && !s.waiting.length && !big.length) return '';
   var all = s.todo.concat(s.waiting);
   var overdue = all.filter(function(it) { return it.due && it.due < today; });
   var soon = all.filter(function(it) { return it.due && it.due >= today && daysBetween(today, it.due) <= DUE_SOON_DAYS; });
@@ -103,7 +111,7 @@ function render(s, today) {
     if (s.todo.length > TODO_SHOWN) lines.push('  ... ' + (s.todo.length - TODO_SHOWN) + ' more in status.md');
   }
   if (stale.length) lines.push('  Waiting over ' + WAITING_STALE_DAYS + ' days, worth a chase (' + stale.length + '):', stale.map(line).join('\n'));
-  return lines.join('\n') + '\n';
+  return lines.concat(big).join('\n') + '\n';
 }
 
 var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

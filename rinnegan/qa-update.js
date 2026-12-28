@@ -17,6 +17,7 @@
  * --write uses the given files, or the same git changes when none are passed.
  */
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { execSync } = require('child_process');
 
@@ -155,6 +156,17 @@ function readCap() {
 function oversized(mods, cap) {
   return mods.map((m) => ({ module: m.module, tokens: Math.round(m.bytes / BYTES_PER_TOKEN) }))
     .filter((o) => o.tokens > cap);
+}
+/** The command that puts an oversized spec's split on the project's to-do list. The id is the
+ *  project folder plus the spec's path: a company's projects share one list, and open-items.js
+ *  refuses an id already in it, so each spec is added once. Null when the path holds anything but
+ *  plain characters: the line is run as printed, and its check again by Console and --done. */
+function splitTodo(module, qaDir) {
+  const file = path.join(qaDir, module + '.md').replace(os.homedir() + path.sep, '~/');
+  if (!/^[\w.\/~-]+$/.test(file)) return null;
+  const project = path.basename(path.dirname(qaDir));
+  const id = `split-qa-${project}-${module}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  return `node ~/.claude/rinnegan/open-items.js --add ${id} medium "${project}: qa/${module}.md is split into a folder of smaller specs" 'test ! -e ${file}'`;
 }
 
 /** Parse every spec (see specFiles) into [{ module, bytes, patterns:[{glob,re,spec}] }];
@@ -424,6 +436,10 @@ function main() {
     if (nospec.length) console.log('no spec: ' + nospec.join(', '));
     // Warn only: a spec past the cap still gates commits, but a Read of it is cut off
     if (over.length) console.log('oversized: ' + over.map((o) => 'qa/' + o.module + '.md ~' + o.tokens + ' tokens').join(', ') + ' (read cap ' + readCap() + ')');
+    over.forEach((o) => {
+      const cmd = splitTodo(o.module, qaDir);
+      console.log(cmd ? '  to-do: ' + cmd : '  not listed, tell the user: the path of qa/' + o.module + '.md holds a space or a shell character');
+    });
   };
 
   if (mode === 'detect') {
@@ -445,4 +461,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { toRepoRel, globToRe, literalPrefixLen, loadModules, bestPattern, matchModule, classify, scaffold, diskFiles, auditCheck, notIgnored, oversized };
+module.exports = { toRepoRel, globToRe, literalPrefixLen, loadModules, bestPattern, matchModule, classify, scaffold, diskFiles, auditCheck, notIgnored, oversized, readCap, splitTodo };

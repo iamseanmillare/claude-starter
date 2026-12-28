@@ -68,7 +68,7 @@ refactor cannot trust is worse than no spec, because it is consulted.
 ## How the map works
 
 `qa-update.js` reads each module's **Key Files** section as the file→module manifest — no hardcoded
-paths. A changed code file with no matching module is reported `unmapped` for classification.
+paths. A changed file outside `qa/`, code or not, with no matching module is reported `unmapped` for classification.
 
 **A spec too big to read whole becomes a folder.** `qa/<module>/INDEX.md` lists its pieces the way
 this file lists modules, and each `qa/<module>/<piece>.md` is a spec of its own, named by its path
