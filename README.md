@@ -303,6 +303,7 @@ First, paste the error into the Code tab and say: *"This came up, what does it m
 | No Console panel, or Claude doesn't mention earlier sessions | Close the session and open a new one: the setup loads when a session starts |
 | The check says "Haiku did not answer" | Open Git Bash, type `claude`, sign in with the same Claude account, then type `/exit` |
 | "Cannot find module" from a memory command | Paste: *"Run npm install in ~/.claude/rinnegan."* |
+| An update stops with "refusing to merge unrelated histories" | Paste: *"In ~/.claude, run git fetch upstream, then follow the newest update steps: git show upstream/main:UPDATE.md"* |
 | The first search is slow | Normal: the search model downloads once, then works offline |
 | A command is "BLOCKED" | A safety guard stopped it. Ask Claude why, and for a safer way to do the same thing. |
 | `/commit-push` asks for your name and email, or GitHub asks you to sign in | Normal the first time. Give the name and email you want on your saves, and sign in to GitHub in the browser window that opens. |

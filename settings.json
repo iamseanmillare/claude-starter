@@ -16,7 +16,13 @@
       "Bash(claude plugin* install *)",
       "Bash(claude plugin* i *)",
       "Bash(claude plugin* add *)",
-      "Bash(claude plugin* update*)"
+      "Bash(claude plugin* update*)",
+      "PowerShell(gh gist:*)",
+      "PowerShell(npx *skills*)",
+      "PowerShell(claude plugin* install *)",
+      "PowerShell(claude plugin* i *)",
+      "PowerShell(claude plugin* add *)",
+      "PowerShell(claude plugin* update*)"
     ],
     "additionalDirectories": []
   },

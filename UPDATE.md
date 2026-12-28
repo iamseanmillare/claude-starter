@@ -14,11 +14,29 @@ below would touch one of these, stop and ask.
 cd ~/.claude
 git remote get-url upstream || echo "no upstream"
 git fetch upstream
+node scripts/update-check.js --link
 git log --oneline HEAD..upstream/main
 ```
 
 - No `upstream` remote: ask the user for the starter repo address ("generated from" under their
   repo's name on GitHub), then `git remote add upstream <address>` and fetch again.
+- The `--link` line prints `linked`: carry on. A copy made with "Use this template" shares no
+  history with the starter, and this joins the two without changing any of the user's files or
+  commits.
+- It prints a `usage:` line or "Cannot find module": this setup is older than the link step. The
+  starter's newest copy of the script can do it, but that is new code, so read it first
+  (`git show upstream/main:scripts/update-check.js`), tell the user in plain words what it does,
+  and run it only on their yes. Then run the `git log` line again:
+
+  ```bash
+  mkdir -p cache
+  git show upstream/main:scripts/update-check.js > cache/link-starter.js
+  node cache/link-starter.js --link
+  ```
+
+- It prints any other reason: tell the user the update can't be merged safely, give the reason in
+  plain words, and stop. Never use `--allow-unrelated-histories`: it turns every file they or the
+  starter changed into a conflict.
 - No commits listed: tell the user they are up to date, and stop.
 
 ## 2. Explain it
