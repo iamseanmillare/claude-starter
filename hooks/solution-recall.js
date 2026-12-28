@@ -142,7 +142,7 @@ for (var m = 0; m < shown.length; m++) {
 
 finish(output);
 
-// Increment hits on a fresh read, not on solutionsRaw: that copy predates the Haiku wait, and
+// Increment hits on a fresh read, not on the copy read at the start: it predates the Haiku wait, and
 // writing it back would erase a fix /digest saved during the wait.
 var today = new Date().toISOString().slice(0, 10);
 var own = shown.filter(function(m) { return m.key.indexOf('shared:') !== 0; });

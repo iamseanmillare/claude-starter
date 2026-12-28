@@ -122,7 +122,9 @@ fi
 #
 # Scans ADDED LINES ONLY (-U0, '^+'), never whole files. A pre-existing secret
 # further up a file would otherwise block every unrelated commit that touches
-# that file, and a hook that blocks work it cannot explain gets bypassed.
+# that file, and a hook that blocks work it cannot explain gets bypassed. The scan starts at the
+# first @@, which drops the +++ header without dropping an added line that itself starts ++, and
+# --text reads a binary file, which git diff otherwise only names.
 #
 # Every pattern is PREFIX-ANCHORED to an issuer's documented token shape. There is
 # deliberately no generic `password=...` / `secret=...` rule: that is where false
@@ -148,10 +150,10 @@ if [ -z "$SECRETS_SKIP" ]; then
   PLACEHOLDERS='YOUR_|YOURKEY|XXXXX|EXAMPLE|PLACEHOLDER|REDACTED|<[a-z-]*>|\.\.\.'
 
   for file in "${staged[@]}"; do
-    hits=$(git diff --cached -U0 -- ":(literal)$file" 2>/dev/null |
-             grep -E '^\+' |
-             grep -vE '^\+\+\+' |
-             grep -oE "$SECRET_PATTERNS" |
+    hits=$(git diff --cached -U0 --text -- ":(literal)$file" 2>/dev/null |
+             LC_ALL=C sed -n '/^@@/,$p' |
+             LC_ALL=C grep -aE '^\+' |
+             LC_ALL=C grep -aoE "$SECRET_PATTERNS" |
              grep -viE "$PLACEHOLDERS")
     if [ -n "$hits" ]; then
       echo "pre-commit: possible credential in $file"

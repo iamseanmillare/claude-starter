@@ -52,7 +52,8 @@ function collectFiles() {
   let list = [];
   try {
     list = execFileSync('git', ['-C', ROOT, 'ls-files', '--cached', '--others', '--exclude-standard'],
-      { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n').filter(Boolean);
+      { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n')
+      .filter((f) => f && !f.startsWith('rinnegan/bench/cases/')); // saved test cases: made-up copies nothing runs
   } catch (e) { return files; }
   for (const r of list) {
     const base = r.split('/').pop();
@@ -525,8 +526,9 @@ function collectCallGraph(opts) {
   }
 
   // git-hooks/ is run by git through core.hooksPath, backup/ by a systemd timer, mailbrief/ and
-  // rinnegan/bench/ by hand: edges no scan of this tree can see.
-  const entryish = /^(hooks\/|git-hooks\/|scripts\/|backup\/|mailbrief\/|rinnegan\/bench\/)|(-session\.sh|-prompt\.sh|-notify\.sh)$/;
+  // rinnegan/bench/ by hand, home/windows/ on the laptop, mods/*/skills/ by the third-party skill
+  // it ships with: edges no scan of this tree can see.
+  const entryish = /^(hooks\/|git-hooks\/|scripts\/|backup\/|mailbrief\/|rinnegan\/bench\/|home\/windows\/|mods\/[^/]+\/skills\/)|(-session\.sh|-prompt\.sh|-notify\.sh)$/;
   // Same accepted-orphan list audit-collect 1o carries, so one exception is never
   // reported from two modules.
   const KNOWN_ORPHANS = new Set([]);

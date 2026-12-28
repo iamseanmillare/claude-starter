@@ -22,7 +22,7 @@ rinnegan/
 ├── semantic-server.js          background search service — keeps model, index and data loaded; Unix socket cache/rinnegan/semantic.sock; started by semantic.js, exits after IDLE_MS unused
 ├── semantic-server.test.js     service answers byte-identical to in-process, self-starts, replaces a dead socket, runs once, skips a redirected HOME, idles out
 ├── embed.js                    local sentence embeddings (Transformers.js, Xenova/multi-qa-MiniLM-L6)
-├── build-embeddings.js         builds the embeddings index (cache/embeddings.json); incremental, --force, --background (session start)
+├── build-embeddings.js         builds the embeddings index (cache/rinnegan/embeddings.json); incremental, --force, --background (session start)
 ├── build-embeddings.test.js    --background contract: marker, running build left alone, failed build reported (throwaway HOME)
 ├── reactive.js                 per-prompt recall — trigger match + semantic fallback + Haiku check (closeness gate when it fails) + project scoping (follows no links)
 ├── build-index.js              builds trigger-index.json + graph-index.json

@@ -678,15 +678,16 @@ function collectSkillScriptMap() {
   };
 
   // Scripts owned by OTHER subsystems that a SKILL.md may legitimately invoke. Without
-  // this, every `rinnegan/qa-update.js` reference in a skill reads as missing.
+  // this, every `rinnegan/qa-update.js` reference in a skill reads as missing. Git's own list, so no
+  // folder is a blind spot; a test case's files/ holds made-up copies, which prove nothing exists.
   const foreignBasenames = new Set();
-  for (const sub of ['git-hooks', 'hooks', 'hooks/error-cache', 'rinnegan', 'rinnegan/shared', 'scripts']) {
-    try {
-      for (const e of fs.readdirSync(path.join(claudeDir, sub), { withFileTypes: true })) {
-        if (e.isFile() && e.name.endsWith('.js')) foreignBasenames.add(e.name);
-      }
-    } catch {}
-  }
+  try {
+    const out = require('child_process').execFileSync('git', ['-C', claudeDir, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+      { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    for (const f of out.split('\0')) {
+      if (f.endsWith('.js') && !/^rinnegan\/bench\/cases\/.*\/files\//.test(f) && fileExists(path.join(claudeDir, f))) foreignBasenames.add(f.split('/').pop());
+    }
+  } catch {}
 
   const named = new Set();          // scripts some SKILL.md mentions
   let invocationsChecked = 0;

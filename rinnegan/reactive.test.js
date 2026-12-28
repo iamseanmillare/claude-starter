@@ -272,7 +272,7 @@ for (const status of ['archived', 'resolved']) {
   });
 }
 
-// --- Closeness gate (RINNEGAN_CLOSENESS_GATE=1, off by default) -------------
+// --- Closeness gate (on by default; RINNEGAN_CLOSENESS_GATE=0 turns it off) --
 // A trigger phrase appearing in a prompt says nothing about whether the entry is ABOUT that
 // prompt. With the gate on, every candidate is scored against the prompt by the same local
 // model semantic.js uses and anything under CLOSENESS_MIN (0.35) is dropped.
@@ -339,8 +339,10 @@ check('a block is never emptied by the gate: the closest entry survives a field 
 // 20 where the fallback had already supplied entries, and put useless entries back up from 23% to
 // 27%. Here every keyword match scores below the floor and the fallback returns a hit, so the
 // rejected entry must stay rejected.
+// A meaning match must be in the graph index to show, so the fallback entry is a real one no trigger reaches.
+const FALLBACK_SEED = Object.assign({ p_fallback: { name: 'Fallback Entry', trigger: 'zebra quartz', resolution: 'found by meaning' } }, GATE_SEED);
 check('the rescue stays out when the meaning-based fallback fills the block instead', () => {
-  seed(GATE_SEED);
+  seed(FALLBACK_SEED);
   stubSemantic({ p_widget: 0.2, p_offtopic: 0.05 }, [{ key: 'p_fallback', file: 'patterns', name: 'Fallback Entry', snippet: 'found by meaning' }]);
   const r = recall(PROMPT, undefined, GATE);
   if (r.out.indexOf('Fallback Entry') < 0) throw new Error('setup failed: the fallback hit did not surface; got: ' + JSON.stringify(r.out));
@@ -389,13 +391,34 @@ check('the Haiku check shows only the notes it keeps', () => {
 });
 
 check('meaning matches are handed to Haiku as candidates, in the same one semantic.js call', () => {
-  seed(GATE_SEED);
+  seed(FALLBACK_SEED);
   stubSemantic({ p_widget: 0.7, p_offtopic: 0.7 }, [{ key: 'p_fallback', file: 'patterns', name: 'Fallback Entry', snippet: 'found by meaning' }]);
   stubHaiku(['Fallback Entry']);
   const r = recall(PROMPT, undefined, HAIKU());
   if (haikuCalls()[0].indexOf('Fallback Entry (semantic)') < 0) throw new Error('the meaning match never reached Haiku');
   if (r.out.indexOf('Fallback Entry (semantic)') < 0) throw new Error('the kept meaning match was not shown; got: ' + JSON.stringify(r.out));
   eq(semanticCalls().length, 1, 'semantic.js processes started');
+});
+
+check('a meaning match missing from the graph index is not shown, with Haiku or without', () => {
+  for (const mode of [HAIKU(), GATE]) {
+    seed(GATE_SEED);
+    stubSemantic({ p_widget: 0.2, p_offtopic: 0.05 }, [{ key: 'p_gone', file: 'patterns', name: 'Gone Entry', snippet: 'put away' }]);
+    stubHaiku(['Gone Entry', 'Widget Pipeline Fix']);
+    const r = recall(PROMPT, undefined, mode);
+    eq(semanticCalls().length, 1, 'semantic.js processes started');
+    if (r.out.indexOf('Gone Entry') >= 0) throw new Error('shown: ' + JSON.stringify(r.out));
+  }
+});
+
+check('a very long prompt, or one starting with --, reaches semantic.js as a plain short query', () => {
+  for (const p of ['-- ' + PROMPT, '--json ' + PROMPT, PROMPT + ' and more'.repeat(4000)]) {
+    seed(GATE_SEED);
+    stubSemantic({ p_widget: 0.7, p_offtopic: 0.7 });
+    recall(p, undefined, GATE);
+    const q = (semanticCalls()[0] || [])[0] || '';
+    if (q.startsWith('-') || q.length > 8000 || q.indexOf('widget pipeline') < 0) throw new Error('query was ' + JSON.stringify(q.slice(0, 60)) + ', ' + q.length + ' chars');
+  }
 });
 
 // semantic.js adds the session summaries one decision matches only when asked; without the flag

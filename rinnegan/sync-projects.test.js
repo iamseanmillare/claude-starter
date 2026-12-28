@@ -50,6 +50,15 @@ check('a new folder is added and projects.json stays whole', () => {
   assert.deepStrictEqual(fs.readdirSync(path.dirname(PJ)).filter((f) => f.includes('.tmp.')), [], 'draft left behind');
 });
 
+check('~/projects/ARCHIVED is never added as a project', () => {
+  seed();
+  fs.mkdirSync(path.join(SANDBOX, 'projects', 'ARCHIVED'));
+  run();
+  const { projects } = JSON.parse(fs.readFileSync(PJ, 'utf8'));
+  assert.ok(projects['new-app'], 'new-app not added');
+  assert.ok(!projects.ARCHIVED, 'ARCHIVED was added');
+});
+
 fs.rmSync(SANDBOX, { recursive: true, force: true });
 if (failed) { console.log(failed + ' failed'); process.exit(1); }
 console.log('all passed');

@@ -27,7 +27,8 @@ rc=$?
 # Fallback: list changed filenames. A non-zero exit means claude printed an error, not a message.
 if [ "$rc" -ne 0 ] || [ -z "$msg" ]; then
   summary=$(git diff --cached --stat | tail -1)
-  files=$(git diff --cached --name-only | xargs -I{} basename {} | paste -sd ', ')
+  files=$(git diff --cached --name-only -z | while IFS= read -r -d '' f; do printf '%s, ' "${f##*/}"; done)
+  files=${files%, }
   msg="update $files ($summary)"
 fi
 

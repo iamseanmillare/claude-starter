@@ -124,11 +124,15 @@ function sessionDirFor(sid) {
 // `keys` asks for the closeness of those entries to the prompt in the SAME call, so the
 // gate and the fallback never cost two model loads. Degrades to empty on any failure (no
 // index, cold model, timeout), so keyword recall always stands on its own.
+// The embedding model reads only the start of a text, and semantic-server.js refuses an argument over
+// MAX_ARG_CHARS; semantic.js reads a leading -- as a flag. Either one lost every meaning match.
+var SEMANTIC_PROMPT_CHARS = 8000;
+
 function semanticRecall(prompt, keys) {
   if (!SEMANTIC_ENABLED) return { results: [], scores: null };
   var indexPath = path.join(cacheDir, 'embeddings.json');
   if (!fs.existsSync(indexPath)) return { results: [], scores: null }; // no vectors yet → don't pay the model-load cost
-  var args = [path.join(rinneganDir, 'semantic.js'), prompt,
+  var args = [path.join(rinneganDir, 'semantic.js'), prompt.replace(/^[-\s]+/, '').slice(0, SEMANTIC_PROMPT_CHARS),
     '--json', '--no-refresh', '--top', String(SEMANTIC_TOP), '--threshold', String(SEMANTIC_THRESHOLD),
     '--decision-slots', String(DECISION_SLOTS)];
   if (keys && keys.length) args.push('--score-keys', keys.join(','));
@@ -264,11 +268,11 @@ function run(prompt, sessionCacheDirOverride, opts) {
     return community;
   }
 
-  function evalEntry(key, score, node) {
+  function evalEntry(key, score) {
     if (score < MIN_ACTIVATION) return null;
     if (surfaced.has(key)) return null;
-    var gNode = node || graphIndex[key];
-    if (!gNode) return null;
+    var gNode = graphIndex[key];
+    if (!gNode) return null; // not indexed: deleted, or the index is empty, so nothing says it is not put away
     if (gNode.retired) return null; // status resolved/archived: put away, and recall respects that
     var finalScore = score;
     var crossProject = false;
@@ -348,8 +352,7 @@ function run(prompt, sessionCacheDirOverride, opts) {
     var semPicked = [];
     sem.results.forEach(function(hit) {
       if (!hit || !hit.key || pool.some(function(p) { return p.key === hit.key; })) return;
-      var node = graphIndex[hit.key] || { file: hit.file || 'patterns', name: hit.name || hit.key, resolution: hit.snippet || '' };
-      var sr = evalEntry(hit.key, SEMANTIC_ACTIVATION, node);
+      var sr = evalEntry(hit.key, SEMANTIC_ACTIVATION);
       if (sr) { pool.push(sr); semPicked.push(hit.key); }
     });
     if (pool.length) {
@@ -400,9 +403,7 @@ function run(prompt, sessionCacheDirOverride, opts) {
     for (var sh = 0; sh < semHits.length; sh++) {
       var hit = semHits[sh];
       if (!hit || !hit.key || seen[hit.key]) continue;
-      var node = graphIndex[hit.key] ||
-        { file: hit.file || 'patterns', name: hit.name || hit.key, resolution: hit.snippet || '' };
-      var sr = evalEntry(hit.key, SEMANTIC_ACTIVATION, node);
+      var sr = evalEntry(hit.key, SEMANTIC_ACTIVATION);
       if (sr) { results.push(sr); semanticKeys.add(hit.key); seen[hit.key] = true; }
     }
   }

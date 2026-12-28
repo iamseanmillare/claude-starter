@@ -136,7 +136,7 @@ for (var sf in shapeFixed) {
 }
 
 // -- 9c. Unknown project tags -------------------------------------------------
-// reactive.js:199-210 matches context tags against the cwd project's name and folder
+// reactive.js evalEntry() matches context tags against the cwd project's name and folder
 // patterns (shared/detect-project.js withAliases) plus the wildcards general/all.
 // Any other tag never matches, so an entry carrying only such tags is ranked as
 // another project's everywhere. Retired entries are skipped: recall never shows them.

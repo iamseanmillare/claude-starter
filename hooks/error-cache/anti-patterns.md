@@ -25,4 +25,4 @@ Rinnegan note via `/digest`.
 ## binary-reverse-engineering
 **Triggers:** `strings`, `hexdump`, `xxd` or `objdump` outside quoted text (`BINARY_RE`)
 **Example:** grepping a compiled tool's binary for logic its public source shows
-**Instead:** Check if tool is open-source. Fetch upstream source via gh api or WebFetch.
+**Instead:** Check if tool is open-source. Fetch upstream source via gh api or a web fetch.

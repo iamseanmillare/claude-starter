@@ -50,8 +50,8 @@ Source: `semantic.js:136 (const combined = semantic * 0.85 + overlap * 0.15;)`
 combined = semantic x 0.85 + keywordOverlap x 0.15
 ```
 Filtered at `combined >= threshold` (`reactive.js:37 (var SEMANTIC_THRESHOLD = 0.3;)`), top `SEMANTIC_TOP`. Injected into reactive at
-`SEMANTIC_ACTIVATION` 0.7, below an exact trigger's 1.0. Only runs when keyword recall returns fewer
-than 3 hits (`reactive.js:39 (var SEMANTIC_MIN_RESULTS = 3;)`), capped by `SEMANTIC_TIMEOUT_MS`.
+`SEMANTIC_ACTIVATION` 0.7, below an exact trigger's 1.0, and capped by `SEMANTIC_TIMEOUT_MS`. While the Haiku check runs, these matches always join its candidates; with the check off or failed,
+they are added only when keyword recall returns fewer than 3 hits (`reactive.js:39 (var SEMANTIC_MIN_RESULTS = 3;)`).
 
 ## Decisions
 

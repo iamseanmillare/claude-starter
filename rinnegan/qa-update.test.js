@@ -3,7 +3,7 @@
  * qa-update.test.js — the contract for the QA staleness gate's file->module mapping.
  *
  * Why this exists. `git-hooks/qa-checks.js` blocks a commit whose `qa/<module>.md` went stale, and
- * `/commit-push` Step 5.5 runs `--detect` before pushing. That makes classify() the gate
+ * `/commit-push` Step 5 runs `--detect` before pushing. That makes classify() the gate
  * on every commit in this repo, and it had no test at all.
  *
  * The specific behaviour under test is the `(generated)` marker, added 2026-09-05 after
@@ -25,7 +25,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { loadModules, matchModule, classify, auditCheck, globToRe, oversized, notIgnored } = require('./qa-update.js');
+const { toRepoRel, loadModules, matchModule, classify, auditCheck, globToRe, oversized, notIgnored } = require('./qa-update.js');
 
 const SANDBOX = path.join(os.tmpdir(), 'qa-update-test-' + process.pid);
 const QA = path.join(SANDBOX, 'qa');
@@ -182,8 +182,10 @@ check('audit still reports a (generated) glob pointing at nothing as DEAD', () =
 });
 
 check('audit does not call a (generated) file an orphan', () => {
-  const mods = seed({ rinnegan: RINNEGAN_SPEC });
-  eq(matchModule('rinnegan/projects.json', mods), 'rinnegan', 'matchModule');
+  // A .js file, since auditCheck looks for orphans among code files only; the unlisted one proves it can report.
+  const mods = seed({ m: '# m\n\n## Key Files\n\n- (generated) `m/gen.js` — machine written\n\n## Features\n' });
+  const { orphan } = auditCheck(['m/gen.js', 'elsewhere/x.js'], mods, SANDBOX);
+  eq(orphan.join(','), 'elsewhere/x.js', 'orphan');
 });
 
 // --- A gitignored file is never an orphan; when git cannot answer, nothing is dropped.
@@ -301,6 +303,58 @@ check('audit reports a (no spec) glob pointing at nothing as DEAD', () => {
   const mods = seed({ 'rinnegan/data': NOSPEC_SPEC });
   const { dead } = auditCheck(['rinnegan/lint.js'], mods, SANDBOX);
   has(dead.map((d) => d.glob), 'rinnegan/INDEX.md', 'dead');
+});
+
+// --- The command itself, in a throwaway repo: which files git reports, and which folder answers.
+const cp = require('child_process');
+const git = (...a) => cp.execFileSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: SANDBOX, encoding: 'utf8' });
+const detect = (dir, ...a) => cp.spawnSync('node', [path.join(__dirname, 'qa-update.js'), '--detect', ...a], { cwd: dir, encoding: 'utf8' }).stdout.split('\n')[0];
+
+check('--detect sees names git would quote, and renames, staged or not', () => {
+  for (const name of ['é.js', 'a"b.js', 'a b.js', 'a -> b.js']) {
+    seed({ m: spec('src/**') });
+    fs.mkdirSync(path.join(SANDBOX, 'src'));
+    git('init', '-q'); git('add', '-A'); git('commit', '-qm', 'base');
+    fs.writeFileSync(path.join(SANDBOX, 'src', name), 'let a = 1;\n');
+    eq(detect(SANDBOX), 'STALE: m', name + ' unstaged');
+    git('add', '-A');
+    eq(detect(SANDBOX, '--staged'), 'STALE: m', name + ' staged');
+    eq(detect(SANDBOX), 'STALE: m', name + ' staged, plain --detect');
+  }
+  git('commit', '-qm', 'file');
+  git('mv', 'src/a -> b.js', 'src/moved.js');
+  eq(detect(SANDBOX), 'STALE: m', 'rename');
+  eq(detect(SANDBOX, '--staged'), 'STALE: m', 'rename, staged');
+});
+
+check('--detect from a nested project uses the nearest qa/, not the repo root', () => {
+  seed({ outer: spec('src/**') });
+  const inner = path.join(SANDBOX, 'apps', 'one');
+  fs.mkdirSync(path.join(inner, 'qa'), { recursive: true }); fs.mkdirSync(path.join(inner, 'src', 'deep'), { recursive: true });
+  fs.writeFileSync(path.join(inner, 'qa', 'INDEX.md'), '# INDEX\n');
+  fs.writeFileSync(path.join(inner, 'qa', 'inner.md'), spec('src/**'));
+  git('init', '-q'); git('add', '-A'); git('commit', '-qm', 'base');
+  fs.writeFileSync(path.join(inner, 'src', 'deep', 'x.js'), 'let a = 1;\n');
+  eq(detect(path.join(inner, 'src', 'deep')), 'STALE: inner', 'from a subfolder');
+});
+
+check('without a qa/ folder, code decides between NO_QA_FOLDER and QA_NA', () => {
+  seed({});
+  fs.rmSync(QA, { recursive: true });
+  git('init', '-q');
+  fs.writeFileSync(path.join(SANDBOX, 'notes.md'), 'x\n');
+  eq(detect(SANDBOX), 'QA_NA: no code files', 'docs only');
+  fs.writeFileSync(path.join(SANDBOX, 'x.js'), 'let a = 1;\n');
+  eq(detect(SANDBOX), 'NO_QA_FOLDER', 'with code');
+});
+
+check('toRepoRel turns ~/, absolute and backslash paths into repo paths', () => {
+  const home = process.env.USERPROFILE || process.env.HOME;
+  const root = path.join(home, 'proj');
+  eq(toRepoRel('~/proj/src/x.js', root), 'src/x.js', '~/');
+  eq(toRepoRel(root + '/src/x.js', root), 'src/x.js', 'absolute');
+  eq(toRepoRel('src\\x.js', root), 'src/x.js', 'backslash');
+  eq(toRepoRel('src/x.js', root), 'src/x.js', 'already relative');
 });
 
 fs.rmSync(SANDBOX, { recursive: true, force: true });

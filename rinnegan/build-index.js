@@ -142,8 +142,8 @@ function ensureNode(key, file, entry) {
     // ...and its date, from the digest file name, so recall can show which of two summaries is newer
     const day = entry.type === 'session' && String(entry.source || '').match(/(\d{4}-\d{2}-\d{2})_[^/]*\.json$/);
     if (day) graphIndex[key].date = day[1];
-    // A resolved or archived entry stays indexed — the graph page still draws it, and
-    // lookup.js --include-retired still reaches it — but reactive.js drops anything marked
+    // A resolved or archived entry stays indexed, so its key is still a known node
+    // (lookup.js --include-retired reaches it from the data files), but reactive.js drops anything marked
     // here, so being put away keeps it out of auto-recall. lookup.js filters on the entry's
     // own `status` rather than this flag (it reads the data files directly, not the index),
     // so the two paths agree on what "put away" means without sharing a code path.
@@ -193,7 +193,7 @@ function fail(stage, problems) {
   // Drop the fingerprint rather than merely declining to write one. Writing it last is
   // not enough on its own: an earlier good build for the SAME source data has already
   // published a matching fingerprint, so leaving it in place lets the fast path above
-  // (and reactive.js:93) accept an index that just failed verification. Deleting it
+  // (and the stale check in reactive.js run()) accept an index that just failed verification. Deleting it
   // makes both read paths miss and rebuild. Caught by test T4, 2026-09-04.
   try { fs.unlinkSync(path.join(cacheDir, 'index-fingerprint.txt')); } catch (e) { /* already absent */ }
   process.stderr.write('build-index: ' + stage + ' failed\n  ' + problems.join('\n  ') + '\n');

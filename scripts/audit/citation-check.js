@@ -81,8 +81,8 @@ const ROOT = path.join(HOME, '.claude');
 // Docs whose citations are deliberately historical. A digest records what was true
 // during that session, and qa/INDEX.md makes them the owner of the past ("digests/ and
 // git own the past; these files own the present"), so re-anchoring one would be a
-// falsification rather than a fix.
-const SKIP_DOC_DIRS = ['rinnegan/digests/'];
+// falsification rather than a fix. An audit report is the same: it cites the tree it read.
+const SKIP_DOC_DIRS = ['rinnegan/digests/', 'rinnegan/audits/'];
 
 // Opt a citation out WITH ITS REASON. Key: `<doc basename>|<citation as written>`.
 // Same contract as ref-alignment.js's SEPARATOR_EXEMPT and session-chain.test.js's

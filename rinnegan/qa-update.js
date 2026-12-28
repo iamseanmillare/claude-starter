@@ -65,7 +65,8 @@ function projectRoot() {
  * git status --porcelain / diff --name-only always emit REPO-ROOT-relative paths,
  * ignoring cwd (unlike plain `git status`, which honours status.relativePaths).
  * Module globs in qa/*.md are written relative to the project, so strip the
- * repo prefix or nothing ever matches.
+ * repo prefix or nothing ever matches. The reads below use -z: without it git quotes a name
+ * holding an accent or a quote ("\303\251.js"), which matches no glob, so its spec never went stale.
  */
 function repoPrefix(root) {
   try {
@@ -80,18 +81,15 @@ function changedFiles(root, staged) {
   const prefix = repoPrefix(root);
   const rel = (p) => (prefix && p.startsWith(prefix) ? p.slice(prefix.length) : p);
   if (staged) {
-    const s = execSync('git diff --cached --name-only', { cwd: root, encoding: 'utf8' });
-    s.split('\n').forEach((l) => { if (l.trim()) out.push(rel(l.trim())); });
-    return out;
+    const s = execSync('git diff --cached --name-only -z', { cwd: root, encoding: 'utf8' });
+    return s.split('\0').filter(Boolean).map(rel);
   }
-  const s = execSync('git status --porcelain -uall', { cwd: root, encoding: 'utf8' });
-  s.split('\n').forEach((line) => {
-    if (!line.trim()) return;
-    let p = line.slice(3).trim();           // strip "XY " status prefix
-    if (p.includes(' -> ')) p = p.split(' -> ')[1].trim(); // renames: take new path
-    p = p.replace(/^"(.*)"$/, '$1');        // unquote paths with spaces
-    out.push(rel(p));
-  });
+  const s = execSync('git status --porcelain -z -uall', { cwd: root, encoding: 'utf8' }).split('\0');
+  for (let i = 0; i < s.length; i++) {
+    if (!s[i]) continue;
+    out.push(rel(s[i].slice(3)));           // strip "XY " status prefix
+    if (/[RC]/.test(s[i].slice(0, 2))) i++; // a rename or copy: the next entry is the old path
+  }
   return out;
 }
 
@@ -361,12 +359,12 @@ function notIgnored(files, root) {
   if (!files.length) return files;
   let out;
   try {
-    out = execSync('git check-ignore --stdin', { cwd: root, input: files.join('\n') + '\n', encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] });
+    out = execSync('git check-ignore -z --stdin', { cwd: root, input: files.join('\0') + '\0', encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] });
   } catch (e) {
     if (e.status !== 1) return files;
     out = '';
   }
-  const ignored = new Set(out.split('\n').filter(Boolean));
+  const ignored = new Set(out.split('\0').filter(Boolean));
   return files.filter((f) => !ignored.has(f));
 }
 
@@ -447,4 +445,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { globToRe, literalPrefixLen, loadModules, bestPattern, matchModule, classify, scaffold, diskFiles, auditCheck, notIgnored, oversized };
+module.exports = { toRepoRel, globToRe, literalPrefixLen, loadModules, bestPattern, matchModule, classify, scaffold, diskFiles, auditCheck, notIgnored, oversized };

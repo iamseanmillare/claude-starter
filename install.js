@@ -13,7 +13,9 @@
 //   5. writes the empty memory files (they are never in git, so they are always yours alone)
 //   6. points git's global hooksPath at ~/.claude/git-hooks, unless you already set one
 //   7. installs the search packages with npm (skip with --skip-npm)
-//   8. creates ~/projects/clients/ with its CLAUDE.md
+//   8. installs the Claude Code command line if it is missing and sends one test call for the
+//      memory check (skipped with --skip-npm)
+//   9. creates ~/projects/clients/ with its CLAUDE.md
 const fs = require('fs'), path = require('path'), cp = require('child_process'), os = require('os');
 
 const HOME = os.homedir();

@@ -1366,8 +1366,8 @@ export const register: Register = on => {
       </Box>
     )
 
-    // Main / Runs: two buttons above the boxes, the shown one primary. Runs carries how many
-    // are in flight. The panel API has no tabs element, so the choice is the console.tab value.
+    // Main / Runs / Files: three buttons above the boxes, the shown one primary, plain labels with
+    // no count. The panel API has no tabs element, so the choice is the console.tab value.
     const view = await read($, tab)
     const rs = await read($, runs)
     const unread = await read($, runsUnread)

@@ -552,8 +552,11 @@ const tests = {
     return timed(() => {
       const hook = path.join(CLAUDE_DIR, 'hooks', 'error-cache', 'hook.sh');
       if (!fs.existsSync(hook)) return { pass: false, detail: 'error-cache/hook.sh not found' };
-      // Probes the no-python rule: a Node-only preference that holds on every machine, so it is
-      // the rule least likely to be retired out from under this test.
+      // Probes the no-python rule: a Node-only preference that holds on every machine. No rules file,
+      // or that rule retired, leaves nothing to probe; a damaged rules file is error_cache_rules_valid's.
+      let rules = null;
+      try { rules = JSON.parse(fs.readFileSync(path.join(CLAUDE_DIR, 'cache', 'hooks', 'error-cache', 'cache.json'), 'utf8')); } catch (e) {}
+      if (!rules || !rules['no-python']) return { pass: true, detail: 'no no-python rule here, nothing to probe' };
       const out = runWithStdin(`bash "${hook}"`, JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'python3 -c "print(1)"' } }));
       if (typeof out === 'object' && out.error) {
         const blocked = out.exitCode === 2;
@@ -722,6 +725,8 @@ const CRITICAL = [
   'commit_push_sec_steps',
   // One JSON read: a broken cache.json otherwise turns every error-cache rule off unseen.
   'error_cache_rules_valid',
+  // One blocked command through hook.sh: an emptied hook-check.js otherwise stops every rule unseen.
+  'error_cache_block',
   // One node process: an emptied or broken spiral-check.js otherwise drops every saved fix unseen.
   'spiral_fail_envelope',
   // One shallow walk of the home folder: a new key file is otherwise left out of the backup unseen.

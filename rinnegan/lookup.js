@@ -73,8 +73,8 @@ function loadAll() {
 const matchOrder = { exact: 0, partial: 1, source: 2, fuzzy: 3 };
 
 // ============ RETIRED FILTER ============
-// Status resolved/archived puts an entry away (set by hand or by the memory review), and build-index.js:140
-// mirrors that onto the graph index as `retired`, which reactive.js:180 honours. The
+// Status resolved/archived puts an entry away (set by hand or by the memory review), and build-index.js ensureNode()
+// mirrors that onto the graph index as `retired`, which reactive.js evalEntry() honours. The
 // search tiers here never did: searchLoaded and the semantic child
 // all resolve straight out of the data files, and semantic.js/build-embeddings.js
 // carry no status handling at all. So lookup.js served put-away entries as live ones,
