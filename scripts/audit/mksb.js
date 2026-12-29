@@ -5,7 +5,8 @@
 //   fresh  tracked files only, as a new clone has them (checks.md C19)
 //   full   also the gitignored data the SessionStart and prompt chains read (memory files,
 //          rinnegan indexes and model, digests, the error-cache rules), so a behaviour pass sees
-//          a realistic machine
+//          a realistic machine. The search model and rinnegan/node_modules are links to the live
+//          folders: before a probe breaks a file in one, replace that link with a copy
 // Both copy cache/security/advisories.json, so security-check.js in the sandbox never starts
 // an osv.dev refresh, and cache/model-check/seen.json, without which model-check.js raises a
 // standing REMIND: line and no sandbox run can reach zero alerts. Both add projects/demo, an empty git repo, for commit and cwd probes.
@@ -42,13 +43,14 @@ copyIf(path.join(SRC, 'cache', 'security', 'advisories.json'), path.join(D, 'cac
 copyIf(path.join(SRC, 'cache', 'model-check', 'seen.json'), path.join(D, 'cache', 'model-check', 'seen.json'));
 if (MODE === 'full') {
   for (const f of ['ontology', 'patterns', 'references', 'solutions']) copyIf(path.join(SRC, 'rinnegan', f + '.json'), path.join(D, 'rinnegan', f + '.json'));
-  if (fs.existsSync(path.join(SRC, 'rinnegan', 'node_modules'))) fs.symlinkSync(path.join(SRC, 'rinnegan', 'node_modules'), path.join(D, 'rinnegan', 'node_modules'));
   for (const f of ['embeddings.json', 'graph-index.json', 'trigger-index.json', 'index-fingerprint.txt', 'lint.json', 'detected-tech.json', 'project-folders.json'])
     copyIf(path.join(SRC, 'cache', 'rinnegan', f), path.join(D, 'cache', 'rinnegan', f));
   // The error-cache rules: without them hook.sh runs with no rules and smoke error_cache_block fails.
   copyIf(path.join(SRC, 'cache', 'hooks', 'error-cache', 'cache.json'), path.join(D, 'cache', 'hooks', 'error-cache', 'cache.json'));
-  for (const dir of [['cache', 'rinnegan', 'models'], ['rinnegan', 'digests']])
-    if (fs.existsSync(path.join(SRC, ...dir))) fs.cpSync(path.join(SRC, ...dir), path.join(D, ...dir), { recursive: true });
+  if (fs.existsSync(path.join(SRC, 'rinnegan', 'digests'))) fs.cpSync(path.join(SRC, 'rinnegan', 'digests'), path.join(D, 'rinnegan', 'digests'), { recursive: true });
+  // Linked, not copied: too large to repeat in every sandbox. A write through a link reaches the live folder.
+  for (const dir of [['rinnegan', 'node_modules'], ['cache', 'rinnegan', 'models']])
+    if (fs.existsSync(path.join(SRC, ...dir))) fs.symlinkSync(path.join(SRC, ...dir), path.join(D, ...dir));
 }
 const demo = path.join(sb, 'projects', 'demo');
 fs.mkdirSync(demo, { recursive: true });
