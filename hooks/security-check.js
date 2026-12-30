@@ -297,7 +297,7 @@ const STAMPS = '/var/lib/apt/periodic';
 // of Tailscale's advisories and rates few of gh's, so any newer release counts.
 const BY_HAND = ['tailscale', 'gh'];
 function checkSystem() {
-  if (process.platform !== 'linux') return [];
+  if (process.platform !== 'linux' || !fs.existsSync('/usr/bin/apt')) return []; // Fedora, Arch: no apt to ask
   const out = [];
   const age = (f) => { try { return Date.now() - fs.statSync(path.join(STAMPS, f)).mtimeMs; } catch { return null; } };
   const ran = age('unattended-upgrades-stamp');
