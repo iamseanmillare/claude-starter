@@ -192,6 +192,8 @@ function collectDeps() {
   if (process.env.SECURITY_CHECK_PROJECTS) return byPkg; // a test fixture checks its projects only
   readLock(byPkg, path.join(HOME, '.claude', 'rinnegan', 'package-lock.json'), 'rinnegan');
   readLock(byPkg, path.join(HOME, '.claude', 'scripts', 'thumb', 'package-lock.json'), 'console image helper');
+  readLock(byPkg, path.join(HOME, '.claude', 'mailbrief', 'package-lock.json'), 'mail reader');
+  readLock(byPkg, path.join(HOME, 'tools', 'sketchy', 'package-lock.json'), 'sketchy');
   // A global tool's bundled packages are fixed only by a new release of the tool, so their bugs
   // count only when one exists: an up-to-date tool would alert with nothing to act on. Malicious
   // packages count either way, since a hijacked release is itself the latest one.
@@ -291,6 +293,9 @@ async function checkPackages() {
 // Ubuntu's security pocket is the authority on what is patched. OSV's Ubuntu feed was
 // rejected: it lists every unfixed CVE as well, over a thousand entries on a patched server.
 const STAMPS = '/var/lib/apt/periodic';
+// From their makers' own apt repositories, which unattended-upgrades does not cover. OSV carries few
+// of Tailscale's advisories and rates few of gh's, so any newer release counts.
+const BY_HAND = ['tailscale', 'gh'];
 function checkSystem() {
   if (process.platform !== 'linux') return [];
   const out = [];
@@ -306,6 +311,9 @@ function checkSystem() {
       .split('\n').filter((l) => /-security[ ,]/.test(l)).map((l) => l.split('/')[0]);
     if (pending.length) out.push(`the last automatic run left ${pending.length} Ubuntu security updates uninstalled: ${pending.slice(0, 5).join(', ')}${pending.length > 5 ? ', ...' : ''}` + youRun('sudo unattended-upgrade'));
   }
+  const newer = execFileSync('apt', ['list', '--upgradable'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+    .split('\n').map((l) => l.match(/^([a-z0-9.+-]+)\/\S+ ([\w.+~:-]+) .*upgradable from: ([\w.+~:-]+)\]/)).filter((m) => m && BY_HAND.includes(m[1]));
+  if (newer.length) out.push(`newer releases that do not install by themselves: ${newer.map((m) => `${m[1]} ${m[3]}->${m[2]}`).join(', ')}` + youRun(`sudo apt-get install --only-upgrade ${newer.map((m) => m[1]).join(' ')}`));
   if (fs.existsSync('/var/run/reboot-required')) {
     let pkgs = [];
     try { pkgs = [...new Set(fs.readFileSync('/var/run/reboot-required.pkgs', 'utf8').split('\n').filter(Boolean))]; } catch {}
