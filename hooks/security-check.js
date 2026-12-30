@@ -45,6 +45,7 @@ const TOOLS = [
 // (npm, OSV) must match its pattern or no command is printed at all.
 const NPM_NAME = /^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
 const SEMVER = /^\d+\.\d+\.\d+$/;
+const HAS_APT = fs.existsSync('/usr/bin/apt'); // false on Fedora, Arch, a Mac: no apt to ask or to name
 const youRun = (cmd) => ` - you run: ! ${cmd}`;
 const TOOL_UPDATE = new Map(); // where -> { name, latest } for a global npm tool with a newer release
 
@@ -72,7 +73,7 @@ async function checkNode(mine = process.version) {
   const line = releases.filter((r) => parts(r.version)[0] === major && cmp(r.version, mine) > 0);
   if (!line.some((r) => r.security)) return [];
   const latest = line.reduce((a, r) => (cmp(r.version, a.version) > 0 ? r : a));
-  return [`Node ${mine} is missing security fixes - upgrade to ${latest.version}` + (SEMVER.test(String(latest.version).replace(/^v/, '')) ? youRun('sudo apt-get install --only-upgrade nodejs') : '')];
+  return [`Node ${mine} is missing security fixes - upgrade to ${latest.version}` + (HAS_APT && SEMVER.test(String(latest.version).replace(/^v/, '')) ? youRun('sudo apt-get install --only-upgrade nodejs') : '')];
 }
 
 // ── 2. Everything installed, via OSV.dev ──
@@ -297,7 +298,7 @@ const STAMPS = '/var/lib/apt/periodic';
 // of Tailscale's advisories and rates few of gh's, so any newer release counts.
 const BY_HAND = ['tailscale', 'gh'];
 function checkSystem() {
-  if (process.platform !== 'linux' || !fs.existsSync('/usr/bin/apt')) return []; // Fedora, Arch: no apt to ask
+  if (process.platform !== 'linux' || !HAS_APT) return [];
   const out = [];
   const age = (f) => { try { return Date.now() - fs.statSync(path.join(STAMPS, f)).mtimeMs; } catch { return null; } };
   const ran = age('unattended-upgrades-stamp');
